@@ -926,6 +926,25 @@ class WebContextTest extends IntegrationTestCase
         }
     }
 
+    public function test_addContainerTrigger_keepsAStoredReleaseOverTheLimitWhenTheStorageMatchesWholeKeys()
+    {
+        // like Cloud's S3 storage, which lists keys without the document root and matches the pattern against the whole key
+        StaticContainer::getContainer()->set(StorageInterface::class, new class extends Memory {
+            public function find($sDir, $sPattern)
+            {
+                $keys = array_map(fn($key) => ltrim(substr($key, strlen(PIWIK_DOCUMENT_ROOT)), '/'), parent::find($sDir, '*'));
+                return array_values(array_filter($keys, fn($key) => fnmatch($sPattern, $key)));
+            }
+        });
+        Config::getInstance()->TagManager = ['max_container_size' => '20000', 'max_stored_release_size' => '30000'];
+        [$idContainer, $idDraftVersion, $livePath] = $this->publishAndPreviewWithLegacyVariable(str_repeat('y', 50000));
+        $liveFile = $this->getGeneratedFiles()[$livePath];
+
+        $this->api->addContainerTrigger($this->idSite, $idContainer, $idDraftVersion, PageViewTrigger::ID, 'MyPageViewTrigger');
+
+        $this->assertSame($liveFile, $this->getGeneratedFiles()[$livePath]);
+    }
+
     public function test_addContainerTrigger_leavesTheFilesAloneWhenRefusedBeforeGenerating()
     {
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');

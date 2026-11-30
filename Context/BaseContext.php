@@ -685,7 +685,8 @@ abstract class BaseContext
     protected function savePlaceholderIfMissing(array $container, array $release, string $path, callable $buildPlaceholder): ?string
     {
         $key = self::getStorageKey($path);
-        foreach ($this->storage->find(dirname(PIWIK_DOCUMENT_ROOT . $path), basename($path)) as $found) {
+        // the leading * lets a storage that matches the pattern against the whole key, like Cloud's, find the file too
+        foreach ($this->storage->find(dirname(PIWIK_DOCUMENT_ROOT . $path), '*' . basename($path)) as $found) {
             if (self::getStorageKey($found) === $key) {
                 return null;
             }
