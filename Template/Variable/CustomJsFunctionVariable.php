@@ -40,6 +40,7 @@ class CustomJsFunctionVariable extends BaseVariable
                 $field->description = Piwik::translate('TagManager_CustomJsFunctionVariableJsFunctionDescription');
                 $field->uiControlAttributes = [
                     'language' => 'javascript',
+                    'templateVariables' => true,
                     'placeholder' => Piwik::translate('TagManager_CustomJsFunctionVariableJsFunctionPlaceholder'),
                 ];
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;

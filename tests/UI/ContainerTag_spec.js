@@ -210,6 +210,26 @@ describe("ContainerTag", function () {
       await capture.page(page, 'create_new_with_goal_tracking_type');
     });
 
+    it('should suggest container variables after typing {{ in the custom HTML editor', async function () {
+        await page.goto(container1Base);
+        await page.click('.createNewTag');
+        await page.waitForNetworkIdle();
+        await page.waitForTimeout(250);
+        await selectTagType('CustomHtml');
+        await form.typeInCodeEditor(page, '.editTag [id=customHtml]', '{{PageUrl');
+        await page.waitForSelector('.editTag [id=customHtml] .cm-tooltip-autocomplete li');
+
+        const suggestions = await page.evaluate(() => Array.from(
+            document.querySelectorAll('.editTag [id=customHtml] .cm-tooltip-autocomplete li')
+        ).map((item) => item.textContent));
+        expect(suggestions.some((suggestion) => suggestion.indexOf('PageUrl') === 0)).to.equal(true);
+
+        await page.waitForTimeout(250);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(200);
+        expect(await form.getCodeEditorValue(page, '.editTag [id=customHtml]')).to.equal('{{PageUrl}}');
+    });
+
     it('should be able to prefill tag', async function () {
         await page.goto(container1Base);
         await page.click('.createNewTag');

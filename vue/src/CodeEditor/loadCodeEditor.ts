@@ -18,7 +18,11 @@ export interface CodeEditorOptions {
   language: CodeEditorLanguage;
   ignoreTemplateVariables: boolean;
   syntaxErrorMessage: string;
+  formatSyntaxErrorMessage: (message: string) => string;
+  formatUnknownVariableMessage: (name: string) => string;
+  onDiagnostics: (count: number) => void;
   placeholder: string;
+  phrases: Record<string, string>;
   contentAttributes: Record<string, string>;
   onChange: (value: string) => void;
   getVariables?: () => Promise<CodeEditorVariable[]>;
@@ -29,6 +33,7 @@ export interface CodeEditorHandle {
   setValue(value: string): void;
   insertAtCursor(text: string): void;
   focus(): void;
+  openDiagnostics(): void;
   destroy(): void;
 }
 
@@ -42,7 +47,17 @@ declare global {
   }
 }
 
-const SCRIPT_PATH = 'plugins/TagManager/vue/lib/code-editor/code-editor.min.js';
+const SCRIPT_PATH = 'TagManager/vue/lib/code-editor/code-editor.min.js';
+
+interface PluginWebDirs {
+  relativePluginWebDirs?: Record<string, string>;
+}
+
+function getScriptUrl(): string {
+  const { relativePluginWebDirs } = window.piwik as unknown as PluginWebDirs;
+  const pluginsDir = relativePluginWebDirs?.TagManager || 'plugins';
+  return `${pluginsDir}/${SCRIPT_PATH}?cb=${encodeURIComponent(window.piwik.cacheBuster)}`;
+}
 
 let loadingPromise: Promise<CodeEditorFactory>|null = null;
 
@@ -54,7 +69,7 @@ export function loadCodeEditor(): Promise<CodeEditorFactory> {
   if (!loadingPromise) {
     loadingPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = `${SCRIPT_PATH}?cb=${encodeURIComponent(window.piwik.cacheBuster)}`;
+      script.src = getScriptUrl();
       script.async = true;
       script.onload = () => {
         if (window.TagManagerCodeEditor) {

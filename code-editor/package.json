@@ -13,7 +13,9 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",
+    "acorn": "^8.19.0",
     "esbuild": "^0.24.2"
   }
 }

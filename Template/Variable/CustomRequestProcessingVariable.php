@@ -40,7 +40,7 @@ class CustomRequestProcessingVariable extends BaseVariable
                 $field->description = Piwik::translate('TagManager_CustomRequestProcessingVariableJsFunctionDescription');
                 $field->uiControl = FieldConfig::UI_CONTROL_TEXTAREA;
                 $field->customFieldComponent = self::FIELD_CODE_EDITOR_COMPONENT;
-                $field->uiControlAttributes = ['language' => 'javascript'];
+                $field->uiControlAttributes = ['language' => 'javascript', 'templateVariables' => true];
                 $field->validators[] = new NotEmpty();
                 $field->validate = function ($value) {
                     $value = trim($value);

@@ -82,7 +82,7 @@
     .cm-gutters {
       color: @theme-color-text-lighter;
       background: @theme-color-background-tinyContrast;
-      border-right: 1px solid @theme-color-border-alternative;
+      border-right: 1px solid @theme-color-border;
     }
 
     .cm-lineNumbers .cm-gutterElement {
@@ -95,7 +95,11 @@
 
     .cm-activeLineGutter {
       color: @theme-color-text;
-      background: @theme-color-background-brand-lowContrast;
+      background: transparent;
+    }
+
+    .cm-lineNumbers .cm-activeLineGutter {
+      box-shadow: inset 2px 0 0 @theme-color-text-lighter;
     }
 
     .cm-selectionBackground {
@@ -135,7 +139,7 @@
     }
 
     .cm-panels-top {
-      border-bottom: 1px solid @theme-color-border-alternative;
+      border-bottom: 1px solid @theme-color-border;
     }
 
     .cm-search {
@@ -217,6 +221,102 @@
       color: @theme-color-text;
     }
 
+    // lint panel, opened from the syntax status next to the field label. It is styled as a
+    // list on the field background, like the autocomplete list.
+    .cm-panels-bottom {
+      background: @theme-color-background-contrast;
+      border-top: 1px solid @theme-color-border;
+    }
+
+    .cm-panel.cm-panel-lint {
+      position: relative;
+      background: @theme-color-background-contrast;
+    }
+
+    .cm-panel.cm-panel-lint ul {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 136px;
+      margin: 0;
+      padding: 6px 36px 6px 4px;
+      font-family: monospace;
+      font-size: @_fontSize;
+      line-height: @_lineHeight;
+    }
+
+    .cm-panel.cm-panel-lint ul:focus {
+      outline: none;
+    }
+
+    .cm-panel.cm-panel-lint ul:focus-visible {
+      outline: 2px solid @theme-color-focus-ring;
+      outline-offset: -2px;
+    }
+
+    .cm-panel.cm-panel-lint .cm-diagnostic {
+      position: relative;
+      margin: 0;
+      padding: 4px 8px 4px 24px;
+      color: @theme-color-text-light;
+      border-left: 0;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .cm-panel.cm-panel-lint .cm-diagnostic::before {
+      content: '';
+      position: absolute;
+      top: 11px;
+      left: 10px;
+      width: 6px;
+      height: 6px;
+      background: @theme-color-warning;
+      border-radius: 50%;
+    }
+
+    .cm-panel.cm-panel-lint .cm-diagnostic:hover {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
+    // CodeMirror always marks one row as selected; only show it while the list is used with
+    // the keyboard, so the panel does not open with a highlighted row
+    .cm-panel.cm-panel-lint .cm-diagnostic[aria-selected] {
+      color: @theme-color-text-light;
+      background: transparent;
+    }
+
+    .cm-panel.cm-panel-lint .cm-diagnostic[aria-selected]:hover {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
+    .cm-panel.cm-panel-lint ul:focus-visible .cm-diagnostic[aria-selected] {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
+    .cm-panel.cm-panel-lint button[name=close] {
+      top: 6px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      font-size: 18px;
+      line-height: 24px;
+      color: @theme-color-text-lighter;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .cm-panel.cm-panel-lint button[name=close]:hover {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
     // tooltips (lint messages, variable autocomplete) mirror .mtm-dropdownPanel
     .cm-tooltip {
       color: @theme-color-text;
@@ -243,7 +343,8 @@
     .cm-tooltip.cm-tooltip-autocomplete ul {
       max-height: 280px;
       padding: 4px;
-      font-family: inherit;
+      font-family: monospace;
+      font-size: 13px;
     }
 
     .cm-tooltip.cm-tooltip-autocomplete li {
@@ -294,37 +395,74 @@
     }
   }
 
+  // syntax colours follow CodeMirror's default highlight style, each one mapped to the closest
+  // theme token. Mixes use oklch so the colours keep their saturation. Tokens that are too light
+  // for text get a little of the text colour, which makes them darker in light mode and lighter
+  // in dark mode, so each colour keeps at least 4.5:1 contrast in both modes.
   .codeEditor__tokenKeyword {
-    color: @theme-color-link;
+    color: color-mix(in oklch, @theme-color-link 50%, @theme-color-danger);
+  }
+
+  .codeEditor__tokenAtom {
+    color: color-mix(in oklch, @theme-color-link 80%, @theme-color-text);
+  }
+
+  .codeEditor__tokenLiteral,
+  .codeEditor__tokenType {
+    color: color-mix(in oklch, @theme-color-success 80%, @theme-color-text);
   }
 
   .codeEditor__tokenString {
-    color: @theme-color-text-brand;
+    color: @theme-color-danger;
   }
 
-  .codeEditor__tokenTag {
+  .codeEditor__tokenSpecial {
+    color: color-mix(in oklch, color-mix(in oklch, @theme-color-danger 50%, @theme-color-warning) 90%, @theme-color-text);
+  }
+
+  .codeEditor__tokenDefinition {
     color: @theme-color-link;
   }
 
-  .codeEditor__tokenAttribute {
-    color: @theme-color-text-contrast;
-    font-style: italic;
-  }
-
   .codeEditor__tokenComment {
-    color: @theme-color-text-lighter;
-    font-style: italic;
+    color: color-mix(in oklch, color-mix(in oklch, @theme-color-danger 50%, @theme-color-warning) 80%, @theme-color-text);
   }
 
-  .codeEditor__tokenVariable {
-    color: @theme-color-text-contrast;
-  }
-
-  .codeEditor__tokenPunctuation {
+  .codeEditor__tokenMeta {
     color: @theme-color-text-light;
   }
 
   .codeEditor__tokenInvalid {
     color: @theme-color-danger;
+  }
+
+  .codeEditor__tokenTemplateVariable {
+    color: @theme-color-text-brand;
+  }
+
+  // the language highlighting inside a variable (eg JS punctuation in a script) takes the
+  // variable style, so the whole {{Name}} reads as one token
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenKeyword,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenAtom,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenLiteral,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenType,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenString,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenSpecial,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenDefinition,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenComment,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenMeta,
+  .codeEditor__tokenTemplateVariable .codeEditor__tokenInvalid {
+    color: inherit;
+    font-style: normal;
+  }
+
+  .codeEditor__tokenTemplateVariable--unknown {
+    text-decoration: underline wavy @theme-color-warning;
+    text-underline-offset: 3px;
+  }
+
+  .codeEditor__variableTooltip {
+    padding: 6px 10px;
+    font-size: 13px;
   }
 }

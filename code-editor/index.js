@@ -5,7 +5,7 @@
  * @license http://www.gnu.org/licenses/gpl-3.0.html GPL v3 or later
  */
 
-import { Annotation, EditorState } from '@codemirror/state';
+import { Annotation, EditorState, Transaction } from '@codemirror/state';
 import {
   EditorView,
   drawSelection,
@@ -19,37 +19,45 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import {
   HighlightStyle,
   bracketMatching,
-  ensureSyntaxTree,
   indentOnInput,
   syntaxHighlighting,
-  syntaxTree,
 } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import { linter, lintGutter, lintKeymap } from '@codemirror/lint';
-import { autocompletion, startCompletion } from '@codemirror/autocomplete';
+import {
+  linter,
+  lintGutter,
+  lintKeymap,
+  openLintPanel,
+} from '@codemirror/lint';
+import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
+import { findSyntaxProblems } from './syntaxCheck';
+import { templateVariables } from './templateVariables';
 
-const PARSE_TIMEOUT_MS = 500;
-const MAX_DIAGNOSTICS = 100;
-const TEMPLATE_VARIABLE_PATTERN = /\{\{[^{}\n]*\}\}/g;
 const OPEN_TEMPLATE_VARIABLE_PATTERN = /\{\{[^{}\n]*/;
 const TEMPLATE_VARIABLE_NAME_PATTERN = /^[^{}\n]*$/;
 
 const externalChange = Annotation.define();
 
+// Follows the rules of CodeMirror's defaultHighlightStyle, with theme-token colours (CodeEditor.less)
 const highlightStyle = HighlightStyle.define([
+  { tag: tags.meta, class: 'codeEditor__tokenMeta' },
+  { tag: tags.keyword, class: 'codeEditor__tokenKeyword' },
   {
-    tag: [tags.keyword, tags.operatorKeyword, tags.self, tags.null, tags.bool, tags.atom],
-    class: 'codeEditor__tokenKeyword',
+    tag: [tags.atom, tags.bool, tags.url, tags.contentSeparator, tags.labelName],
+    class: 'codeEditor__tokenAtom',
   },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], class: 'codeEditor__tokenString' },
-  { tag: [tags.number, tags.tagName], class: 'codeEditor__tokenTag' },
-  { tag: [tags.attributeName, tags.propertyName], class: 'codeEditor__tokenAttribute' },
-  { tag: [tags.comment, tags.meta, tags.documentMeta], class: 'codeEditor__tokenComment' },
-  { tag: tags.variableName, class: 'codeEditor__tokenVariable' },
-  { tag: [tags.punctuation, tags.bracket, tags.angleBracket, tags.operator], class: 'codeEditor__tokenPunctuation' },
+  { tag: [tags.literal, tags.inserted], class: 'codeEditor__tokenLiteral' },
+  { tag: [tags.string, tags.deleted], class: 'codeEditor__tokenString' },
+  { tag: [tags.regexp, tags.escape, tags.special(tags.string)], class: 'codeEditor__tokenSpecial' },
+  { tag: tags.definition(tags.variableName), class: 'codeEditor__tokenDefinition' },
+  { tag: tags.local(tags.variableName), class: 'codeEditor__tokenAtom' },
+  { tag: [tags.typeName, tags.namespace, tags.className], class: 'codeEditor__tokenType' },
+  { tag: [tags.special(tags.variableName), tags.macroName], class: 'codeEditor__tokenAtom' },
+  { tag: tags.definition(tags.propertyName), class: 'codeEditor__tokenDefinition' },
+  { tag: tags.comment, class: 'codeEditor__tokenComment' },
   { tag: tags.invalid, class: 'codeEditor__tokenInvalid' },
 ]);
 
@@ -57,53 +65,22 @@ function getLanguageSupport(language) {
   return language === 'html' ? html() : javascript();
 }
 
-function getTemplateVariableRanges(text) {
-  const ranges = [];
-  let match = TEMPLATE_VARIABLE_PATTERN.exec(text);
-  while (match) {
-    ranges.push([match.index, match.index + match[0].length]);
-    match = TEMPLATE_VARIABLE_PATTERN.exec(text);
-  }
-  TEMPLATE_VARIABLE_PATTERN.lastIndex = 0;
-  return ranges;
-}
-
-function isInRanges(position, ranges) {
-  return ranges.some(([from, to]) => position >= from && position <= to);
-}
-
-function findSyntaxErrors(state, ignoreTemplateVariables) {
-  const tree = ensureSyntaxTree(state, state.doc.length, PARSE_TIMEOUT_MS) || syntaxTree(state);
-  const variableRanges = ignoreTemplateVariables ? getTemplateVariableRanges(state.doc.toString()) : [];
-  const errors = [];
-
-  tree.iterate({
-    enter(node) {
-      if (errors.length >= MAX_DIAGNOSTICS) {
-        return false;
-      }
-      const previous = errors[errors.length - 1];
-      if (
-        node.type.isError
-        && !isInRanges(node.from, variableRanges)
-        && !(previous && previous.from === node.from && previous.to === node.to)
-      ) {
-        errors.push({ from: node.from, to: node.to });
-      }
-      return true;
-    },
+function createSyntaxLinter(options) {
+  return linter((view) => {
+    const problems = findSyntaxProblems(view.state, options.language, !!options.ignoreTemplateVariables);
+    const diagnostics = problems.map((problem) => ({
+      from: problem.from,
+      to: problem.to,
+      severity: 'warning',
+      message: problem.message && options.formatSyntaxErrorMessage
+        ? options.formatSyntaxErrorMessage(problem.message)
+        : options.syntaxErrorMessage || '',
+    }));
+    if (options.onDiagnostics) {
+      options.onDiagnostics(diagnostics.length);
+    }
+    return diagnostics;
   });
-
-  return errors;
-}
-
-function createSyntaxErrorLinter(message, ignoreTemplateVariables) {
-  return linter((view) => findSyntaxErrors(view.state, ignoreTemplateVariables).map((error) => ({
-    from: error.from,
-    to: error.to,
-    severity: 'warning',
-    message,
-  })));
 }
 
 const COMPLETION_INFO_MIN_SPACE = 280;
@@ -163,17 +140,10 @@ function createVariableCompletions(context, match, variables) {
   };
 }
 
-const startCompletionAfterOpeningBraces = EditorView.updateListener.of((update) => {
-  if (!update.docChanged || !update.transactions.some((transaction) => transaction.isUserEvent('input.type'))) {
-    return;
-  }
-  const { head } = update.state.selection.main;
-  if (update.state.sliceDoc(head - 2, head) === '{{') {
-    queueMicrotask(() => startCompletion(update.view));
-  }
-});
-
 function create(parent, options) {
+  const variableLanguageData = options.getVariables
+    ? [{ autocomplete: createVariableCompletionSource(options.getVariables) }]
+    : null;
   const extensions = [
     lineNumbers(),
     highlightActiveLineGutter(),
@@ -190,22 +160,24 @@ function create(parent, options) {
       ...searchKeymap,
       ...historyKeymap,
       ...lintKeymap,
+      ...completionKeymap,
     ]),
     getLanguageSupport(options.language),
     lintGutter(),
-    createSyntaxErrorLinter(options.syntaxErrorMessage || '', !!options.ignoreTemplateVariables),
+    createSyntaxLinter(options),
     placeholder(options.placeholder || ''),
+    EditorState.phrases.of(options.phrases || {}),
     EditorView.contentAttributes.of(options.contentAttributes || {}),
+    autocompletion({
+      icons: false,
+      positionInfo: positionCompletionInfo,
+    }),
+    variableLanguageData ? EditorState.languageData.of(() => variableLanguageData) : [],
     options.getVariables
-      ? [
-        autocompletion({
-          override: [createVariableCompletionSource(options.getVariables)],
-          activateOnTyping: false,
-          icons: false,
-          positionInfo: positionCompletionInfo,
-        }),
-        startCompletionAfterOpeningBraces,
-      ]
+      ? templateVariables(
+        options.getVariables,
+        options.formatUnknownVariableMessage || ((name) => name),
+      )
       : [],
     EditorView.updateListener.of((update) => {
       if (!update.docChanged || !options.onChange) {
@@ -237,7 +209,7 @@ function create(parent, options) {
       }
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: newValue },
-        annotations: externalChange.of(true),
+        annotations: [externalChange.of(true), Transaction.addToHistory.of(false)],
       });
     },
     insertAtCursor(text) {
@@ -247,6 +219,9 @@ function create(parent, options) {
     focus() {
       view.focus();
     },
+    openDiagnostics() {
+      openLintPanel(view);
+    },
     destroy() {
       view.destroy();
     },
@@ -255,8 +230,8 @@ function create(parent, options) {
 
 window.TagManagerCodeEditor = {
   create,
-  findSyntaxErrors(text, language, ignoreTemplateVariables) {
+  findSyntaxProblems(text, language, ignoreTemplateVariables) {
     const state = EditorState.create({ doc: text, extensions: [getLanguageSupport(language)] });
-    return findSyntaxErrors(state, !!ignoreTemplateVariables);
+    return findSyntaxProblems(state, language, !!ignoreTemplateVariables);
   },
 };

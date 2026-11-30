@@ -18,6 +18,7 @@ describe('TagManager/CodeEditor/loadCodeEditor', () => {
     findEditorScripts().forEach((script) => script.remove());
     delete window.TagManagerCodeEditor;
     window.piwik.cacheBuster = 'abc';
+    delete (window.piwik as unknown as { relativePluginWebDirs?: unknown }).relativePluginWebDirs;
     ({ loadCodeEditor } = await import('./loadCodeEditor'));
   });
 
@@ -37,6 +38,16 @@ describe('TagManager/CodeEditor/loadCodeEditor', () => {
 
     await expect(first).resolves.toBe(factory);
     await expect(second).resolves.toBe(factory);
+  });
+
+  it('loads the script from a custom plugin directory', () => {
+    (window.piwik as unknown as { relativePluginWebDirs: Record<string, string> })
+      .relativePluginWebDirs = { TagManager: '../custom/plugins' };
+
+    loadCodeEditor().catch(() => undefined);
+
+    expect(findEditorScripts()[0].getAttribute('src'))
+      .toBe('../custom/plugins/TagManager/vue/lib/code-editor/code-editor.min.js?cb=abc');
   });
 
   it('does not add a script when the factory is already registered', async () => {

@@ -1,7 +1,37 @@
 .fieldCodeEditor {
-  .fieldCodeEditor__label {
-    display: block;
+  .fieldCodeEditor__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
     margin-bottom: 8px;
+  }
+
+  .fieldCodeEditor__syntaxStatus {
+    display: inline-flex;
+    align-items: safe center;
+    gap: 4px;
+    padding: 0;
+    font-size: 12px;
+    background: transparent;
+    border: 0;
+  }
+
+  .fieldCodeEditor__syntaxStatus--valid {
+    color: @theme-color-success;
+  }
+
+  .fieldCodeEditor__syntaxStatus--warning {
+    color: @theme-color-warning;
+    cursor: pointer;
+  }
+
+  .fieldCodeEditor__syntaxStatus--warning:hover {
+    text-decoration: underline;
+  }
+
+  .fieldCodeEditor__syntaxStatus--warning:focus-visible {
+    outline: 2px solid @theme-color-focus-ring;
   }
 
   .fieldCodeEditor__content {

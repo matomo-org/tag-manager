@@ -26,6 +26,7 @@ function createHandle(): CodeEditorHandle {
     setValue: vi.fn(),
     insertAtCursor: vi.fn(),
     focus: vi.fn(),
+    openDiagnostics: vi.fn(),
     destroy: vi.fn(),
   };
 }
@@ -61,6 +62,11 @@ describe('TagManager/CodeEditor/CodeEditor', () => {
       syntaxErrorMessage: 'TagManager_CodeEditorPossibleSyntaxError',
       contentAttributes: { 'aria-labelledby': 'customHtml_label' },
     });
+    expect(options.phrases).toMatchObject({
+      Find: 'TagManager_CodeEditorFind',
+      next: 'General_Next',
+      Diagnostics: 'TagManager_CodeEditorDiagnostics',
+    });
     expect(wrapper.find('textarea').exists()).toBe(false);
   });
 
@@ -86,6 +92,26 @@ describe('TagManager/CodeEditor/CodeEditor', () => {
 
     wrapper.unmount();
     expect(handle.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('emits the number of syntax problems and opens the problem list', async () => {
+    const handle = createHandle();
+    const create = vi.fn(() => handle);
+    loadCodeEditorMock.mockResolvedValue({ create });
+
+    const wrapper = mount(CodeEditor as any, {
+      props: { modelValue: 'a', language: 'javascript' },
+    });
+    await flushPromises();
+
+    const options = (create.mock.calls[0] as unknown[])[1] as CodeEditorOptions;
+    options.onDiagnostics(2);
+    expect(wrapper.emitted('diagnostics')).toEqual([[2]]);
+    expect(options.formatSyntaxErrorMessage('Unexpected token'))
+      .toBe('TagManager_CodeEditorPossibleSyntaxErrorDetail');
+
+    (wrapper.vm as any).openDiagnostics();
+    expect(handle.openDiagnostics).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a working textarea when the editor cannot load', async () => {

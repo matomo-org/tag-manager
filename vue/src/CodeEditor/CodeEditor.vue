@@ -38,6 +38,33 @@ import {
   loadCodeEditor,
 } from './loadCodeEditor';
 
+function getPhrases(): Record<string, string> {
+  return {
+    Find: translate('TagManager_CodeEditorFind'),
+    Replace: translate('TagManager_CodeEditorReplace'),
+    next: translate('General_Next'),
+    previous: translate('General_Previous'),
+    all: translate('General_All'),
+    'match case': translate('TagManager_CodeEditorMatchCase'),
+    regexp: translate('TagManager_CodeEditorRegularExpression'),
+    'by word': translate('TagManager_CodeEditorByWord'),
+    replace: translate('TagManager_CodeEditorReplace'),
+    'replace all': translate('TagManager_CodeEditorReplaceAll'),
+    close: translate('General_Close'),
+    'current match': translate('TagManager_CodeEditorCurrentMatch'),
+    'on line': translate('TagManager_CodeEditorOnLine'),
+    'replaced $ matches': translate('TagManager_CodeEditorReplacedMatches', '$'),
+    'replaced match on line $': translate('TagManager_CodeEditorReplacedMatchOnLine', '$'),
+    'Go to line': translate('TagManager_CodeEditorGoToLine'),
+    go: translate('TagManager_CodeEditorGo'),
+    Diagnostics: translate('TagManager_CodeEditorDiagnostics'),
+    'No diagnostics': translate('TagManager_CodeEditorNoDiagnostics'),
+    Completions: translate('TagManager_CodeEditorCompletions'),
+    'Control character': translate('TagManager_CodeEditorControlCharacter'),
+    'Selection deleted': translate('TagManager_CodeEditorSelectionDeleted'),
+  };
+}
+
 export interface CodeEditorState {
   isEditorReady: boolean;
   isUnmounted: boolean;
@@ -59,7 +86,7 @@ export default defineComponent({
     ignoreTemplateVariables: Boolean,
     getVariables: Function as PropType<() => Promise<CodeEditorVariable[]>>,
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'diagnostics'],
   data(): CodeEditorState {
     return {
       isEditorReady: false,
@@ -78,7 +105,19 @@ export default defineComponent({
         language: this.language,
         ignoreTemplateVariables: this.ignoreTemplateVariables,
         syntaxErrorMessage: translate('TagManager_CodeEditorPossibleSyntaxError'),
+        formatSyntaxErrorMessage: (message: string) => translate(
+          'TagManager_CodeEditorPossibleSyntaxErrorDetail',
+          message,
+        ),
+        formatUnknownVariableMessage: (name: string) => translate(
+          'TagManager_CodeEditorUnknownVariable',
+          name,
+        ),
+        onDiagnostics: (count: number) => {
+          this.$emit('diagnostics', count);
+        },
         placeholder: this.placeholder || '',
+        phrases: getPhrases(),
         contentAttributes: this.labelledBy ? { 'aria-labelledby': this.labelledBy } : {},
         onChange: (value: string) => {
           this.$emit('update:modelValue', value);
@@ -109,6 +148,11 @@ export default defineComponent({
   methods: {
     onFallbackInput(event: Event) {
       this.$emit('update:modelValue', (event.target as HTMLTextAreaElement).value);
+    },
+    openDiagnostics() {
+      if (this.editor) {
+        this.editor.openDiagnostics();
+      }
     },
     insertAtCursor(text: string) {
       if (this.editor) {
