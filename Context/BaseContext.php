@@ -68,9 +68,10 @@ abstract class BaseContext
     private $nestedVariableCals = [];
 
     /**
-     * Roughly the bytes of configuration a container may encode to. A variable is copied in full wherever it is
-     * referenced, so a few variables referencing each other many times would otherwise need gigabytes. Generating
-     * a container peaks at about eight times its size in memory, so this keeps it inside a 128M memory limit.
+     * Roughly the bytes of configuration a container holds, counted before JSON escaping, which can make its file up
+     * to about three times larger. A variable is copied in full wherever it is referenced, so a few variables
+     * referencing each other many times would otherwise need gigabytes. Generating a container at this limit peaks
+     * at about 60M even when escaping triples it, so this keeps it inside a 128M memory limit.
      * Default of the TagManagerMaxContainerWeight dependency injection entry, set by `[TagManager] max_container_size` in config.ini.php.
      */
     public const MAX_CONTAINER_WEIGHT = 5000000;
@@ -200,8 +201,8 @@ abstract class BaseContext
     }
 
     /**
-     * Approximates the size of $value once encoded, counting a resolved variable it contains from its cached weight
-     * so this stays linear however often variables are referenced.
+     * Approximates the size of $value before JSON escaping, counting a resolved variable it contains from its cached
+     * weight so this stays linear however often variables are referenced.
      *
      * @param mixed $value
      */
@@ -627,7 +628,8 @@ abstract class BaseContext
         try {
             return $this->generatePublicContainer($container, $release);
         } catch (ContainerTooLargeException $e) {
-            StaticContainer::get(LoggerInterface::class)->warning('Container {idContainer} of site {idSite} was not regenerated for environment {environment}: its version {idContainerVersion} is over the size limit.', [
+            StaticContainer::get(LoggerInterface::class)->warning('Container {idContainer} of site {idSite} was not regenerated for environment {environment}: '
+                . 'its version {idContainerVersion} is over the size limit; raise [TagManager] max_stored_release_size to regenerate it.', [
                 'idContainer' => $container['idcontainer'],
                 'idSite' => $container['idsite'],
                 'environment' => $release['environment'],
@@ -682,20 +684,36 @@ abstract class BaseContext
      */
     protected function savePlaceholderIfMissing(array $container, array $release, string $path, callable $buildPlaceholder): ?string
     {
-        if (in_array(PIWIK_DOCUMENT_ROOT . $path, $this->storage->find(dirname(PIWIK_DOCUMENT_ROOT . $path), basename($path)), true)) {
-            return null;
+        $key = self::getStorageKey($path);
+        foreach ($this->storage->find(dirname(PIWIK_DOCUMENT_ROOT . $path), basename($path)) as $found) {
+            if (self::getStorageKey($found) === $key) {
+                return null;
+            }
         }
 
         $placeholder = $buildPlaceholder();
         $this->storage->save(PIWIK_DOCUMENT_ROOT . $path, $placeholder);
         StaticContainer::get(LoggerInterface::class)->error('Container {idContainer} of site {idSite} now serves an empty container for environment {environment}: '
-            . 'its file was missing and its version {idContainerVersion} is over the size limit.', [
+            . 'its file was missing and its version {idContainerVersion} is over the size limit; raise [TagManager] max_stored_release_size to regenerate it.', [
             'idContainer' => $container['idcontainer'],
             'idSite' => $container['idsite'],
             'environment' => $release['environment'],
             'idContainerVersion' => $release['idcontainerversion'],
         ]);
         return $placeholder;
+    }
+
+    /**
+     * A storage may return found files with or without the document root, and a storage dir ending in a slash
+     * doubles the one getJsTargetPath() adds
+     */
+    private static function getStorageKey(string $path): string
+    {
+        if (str_starts_with($path, PIWIK_DOCUMENT_ROOT)) {
+            $path = substr($path, strlen(PIWIK_DOCUMENT_ROOT));
+        }
+
+        return trim(preg_replace('~/+~', '/', $path), '/');
     }
 
     public function toArray()
