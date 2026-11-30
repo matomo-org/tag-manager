@@ -63,6 +63,11 @@ class Container extends BaseModel
      */
     private $environment;
 
+    /**
+     * How often container files were written, so applyDraftChange() knows whether a failed change has files to restore
+     */
+    private int $generations = 0;
+
     public function __construct(
         ContainersDao $containersDao,
         ContainerVersionsDao $containerVersionsDao,
@@ -113,6 +118,7 @@ class Container extends BaseModel
                     // we only want to regenerate the containers if it has a preview enabled
                     $context = $this->contextProvider->getContext($container['context']);
                     if ($context) {
+                        $this->generations++;
                         return $context->generate($container);
                     }
                 }
@@ -165,11 +171,14 @@ class Container extends BaseModel
      */
     public function applyDraftChange(int $idSite, string $idContainer, callable $change, ?int $idContainerVersion = null)
     {
+        $generationsBefore = $this->generations;
         try {
             return $this->applyDraftChangeInTransaction($idSite, $idContainer, $change, $idContainerVersion);
         } catch (\Throwable $e) {
             // the rollback does not undo the files the change already generated, eg the live release's
-            $this->regenerateAfterRollback($idSite, $idContainer);
+            if ($this->generations !== $generationsBefore) {
+                $this->regenerateAfterRollback($idSite, $idContainer);
+            }
             throw $e;
         }
     }
@@ -348,6 +357,7 @@ class Container extends BaseModel
         if (!empty($container)) {
             $context = $this->contextProvider->getContext($container['context']);
             if ($context) {
+                $this->generations++;
                 return $context->generate($container);
             }
         }

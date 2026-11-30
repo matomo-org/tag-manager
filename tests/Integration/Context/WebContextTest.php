@@ -21,6 +21,7 @@ use Piwik\Plugins\TagManager\Configuration;
 use Piwik\Plugins\TagManager\Context\AndroidContext;
 use Piwik\Plugins\TagManager\Context\BaseContext;
 use Piwik\Plugins\TagManager\Context\iOSContext;
+use Piwik\Plugins\TagManager\Context\Storage\Filesystem;
 use Piwik\Plugins\TagManager\Context\Storage\Memory;
 use Piwik\Plugins\TagManager\Context\Storage\StorageInterface;
 use Piwik\Plugins\TagManager\Context\WebContext;
@@ -1037,6 +1038,44 @@ class WebContextTest extends IntegrationTestCase
         $this->api->addContainerTrigger($this->idSite, $idContainer, $idDraftVersion, PageViewTrigger::ID, 'MyPageViewTrigger');
 
         $this->assertSame($liveFile, $this->getGeneratedFiles()[$livePath]);
+    }
+
+    public function test_addContainerTrigger_keepsAStoredReleaseOverTheLimitWhenTheStorageDirEndsInASlash()
+    {
+        $storageDir = '/tmp/tagmanager-trailing-slash-test/';
+        StaticContainer::getContainer()->set('TagManagerContainerStorageDir', $storageDir);
+        StaticContainer::getContainer()->set(StorageInterface::class, new Filesystem());
+        Config::getInstance()->TagManager = ['max_container_size' => '20000', 'max_stored_release_size' => '30000'];
+        try {
+            [$idContainer, $idDraftVersion, $livePath] = $this->publishAndPreviewWithLegacyVariable(str_repeat('y', 50000));
+            $liveFile = file_get_contents($livePath);
+
+            $this->api->addContainerTrigger($this->idSite, $idContainer, $idDraftVersion, PageViewTrigger::ID, 'MyPageViewTrigger');
+
+            $this->assertSame($liveFile, file_get_contents($livePath));
+        } finally {
+            \Piwik\Filesystem::unlinkRecursive(PIWIK_DOCUMENT_ROOT . $storageDir, true);
+        }
+    }
+
+    public function test_addContainerTrigger_leavesTheFilesAloneWhenRefusedBeforeGenerating()
+    {
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idDraftVersion = $this->getContainerDraftVersion($idContainer);
+        $idLiveVersion = $this->api->createContainerVersion($this->idSite, $idContainer, 'v1');
+        $this->api->publishContainerVersion($this->idSite, $idContainer, $idLiveVersion, Environment::ENVIRONMENT_LIVE);
+        $livePath = $this->getReleasePath(StaticContainer::get(WebContext::class), $idContainer, Environment::ENVIRONMENT_LIVE);
+        // only a regeneration would write it again
+        StaticContainer::get(StorageInterface::class)->delete($livePath);
+
+        try {
+            $this->api->addContainerTrigger($this->idSite, $idContainer, $idDraftVersion, PageViewTrigger::ID, '');
+            $this->fail('A trigger without a name was accepted');
+        } catch (\Exception $e) {
+            // refused by validation
+        }
+
+        $this->assertArrayNotHasKey($livePath, $this->getGeneratedFiles());
     }
 
     public function test_addContainerTrigger_holdsAStoredReleaseToNoLessThanTheContainerLimit()
