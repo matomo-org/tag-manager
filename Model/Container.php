@@ -64,8 +64,9 @@ class Container extends BaseModel
 
     /**
      * How often container files were written, so applyDraftChange() knows whether a failed change has files to restore
+     * @var int
      */
-    private int $generations = 0;
+    private $generations = 0;
 
     public function __construct(
         ContainersDao $containersDao,

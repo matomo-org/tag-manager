@@ -710,7 +710,7 @@ abstract class BaseContext
      */
     private static function getStorageKey(string $path): string
     {
-        if (str_starts_with($path, PIWIK_DOCUMENT_ROOT)) {
+        if (strpos($path, PIWIK_DOCUMENT_ROOT) === 0) {
             $path = substr($path, strlen(PIWIK_DOCUMENT_ROOT));
         }
 

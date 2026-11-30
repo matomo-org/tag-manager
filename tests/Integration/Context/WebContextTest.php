@@ -932,8 +932,12 @@ class WebContextTest extends IntegrationTestCase
         StaticContainer::getContainer()->set(StorageInterface::class, new class extends Memory {
             public function find($sDir, $sPattern)
             {
-                $keys = array_map(fn($key) => ltrim(substr($key, strlen(PIWIK_DOCUMENT_ROOT)), '/'), parent::find($sDir, '*'));
-                return array_values(array_filter($keys, fn($key) => fnmatch($sPattern, $key)));
+                $keys = array_map(function ($key) {
+                    return ltrim(substr($key, strlen(PIWIK_DOCUMENT_ROOT)), '/');
+                }, parent::find($sDir, '*'));
+                return array_values(array_filter($keys, function ($key) use ($sPattern) {
+                    return fnmatch($sPattern, $key);
+                }));
             }
         });
         Config::getInstance()->TagManager = ['max_container_size' => '20000', 'max_stored_release_size' => '30000'];
