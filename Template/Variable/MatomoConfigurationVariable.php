@@ -82,6 +82,10 @@ class MatomoConfigurationVariable extends BaseVariable
             // answers for them.
             $hybridTracking = false;
         }
+        // requireConsent() withholds every request until consent is given and so contradicts
+        // hybrid tracking, which measures from the first page view; each hides the other. The
+        // cookie options do not contradict it: hybrid tracking leaves a site's cookies as they
+        // are, and a site whose exemption does not cover them asks for cookie consent as well.
         $unlessHybridTracking = $hybridTracking ? ' && !requireConsentForRestrictedData' : '';
 
         $trackerCodeGenerator = new TrackerCodeGenerator();
@@ -178,25 +182,25 @@ class MatomoConfigurationVariable extends BaseVariable
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoTrackBotsTitle');
                 $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoTrackBotsDescription');
             }),
-            $this->makeSetting('disableCookies', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) use ($unlessHybridTracking) {
+            $this->makeSetting('disableCookies', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoDisableCookiesTitle');
                 $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoDisableCookiesDescription');
-                $field->condition = '!requireConsent && !requireCookieConsent' . $unlessHybridTracking;
+                $field->condition = '!requireConsent && !requireCookieConsent';
             }),
             $this->makeSetting('requireConsent', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) use ($unlessHybridTracking) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentTitle');
                 $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentDescription');
                 $field->condition = '!requireCookieConsent && !disableCookies' . $unlessHybridTracking;
             }),
-            $this->makeSetting('requireCookieConsent', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) use ($unlessHybridTracking) {
+            $this->makeSetting('requireCookieConsent', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireCookieConsentTitle');
                 $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireCookieConsentDescription');
-                $field->condition = '!requireConsent && !disableCookies' . $unlessHybridTracking;
+                $field->condition = '!requireConsent && !disableCookies';
             }),
             $this->makeSetting('requireConsentForRestrictedData', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataTitle');
                 $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataDescription');
-                $field->condition = '!requireConsent && !requireCookieConsent && !disableCookies';
+                $field->condition = '!requireConsent';
             }),
             $this->makeSetting('customCookieTimeOutEnable', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoCustomCookieTimeOutsEnableTitle');
