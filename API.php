@@ -1528,7 +1528,7 @@ class API extends \Piwik\Plugin\API
                     // rollback to old working draft. We do not go through this API method, as its parameters can be
                     // set by any caller, and restoring the draft skips the check for names used more than once
                     $this->enableGeneratePreview = false;
-                    $renamed =$this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer, $idContainerVersion) {
+                    $renamed = $this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer, $idContainerVersion) {
                         return $this->import->importContainerVersion($draft, $idSite, $idContainer, $idContainerVersion, Import::SOURCE_DRAFT_RESTORE);
                     });
                     $this->enableGeneratePreview = true;
