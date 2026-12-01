@@ -25,6 +25,22 @@ use Piwik\Plugins\TagManager\Template\Variable\VariablesProvider;
 class Import
 {
     /**
+     * The content comes from an imported file
+     */
+    public const SOURCE_FILE = 'file';
+
+    /**
+     * The content is a copy of a container's draft, eg when creating a version
+     */
+    public const SOURCE_DRAFT = 'draft';
+
+    /**
+     * The content is the draft that is restored after an import failed. Names used more than once are made unique
+     * instead of stopping, so nothing that came after them gets lost.
+     */
+    public const SOURCE_DRAFT_RESTORE = 'draftRestore';
+
+    /**
      * @var Tag
      */
     private $tags;
@@ -77,10 +93,9 @@ class Import
     }
 
     /**
-     * @param bool $checkNamesAreUnique Only skipped when restoring a draft after a failed import, so as much of the
-     *                                  draft as possible is restored even when it already contained duplicate names.
+     * @param string $source Where the content comes from, one of the SOURCE_* constants
      */
-    public function checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, bool $checkNamesAreUnique = true)
+    public function checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, string $source = self::SOURCE_FILE)
     {
         if (
             !isset($exportedContainerVersion['tags'])
@@ -99,8 +114,8 @@ class Import
         }
 
         $this->checkTypesAreAvailable($exportedContainerVersion, 'TagManager_ErrorImportTypeNotAvailable');
-        if ($checkNamesAreUnique) {
-            $this->checkNamesAreUnique($exportedContainerVersion);
+        if ($source !== self::SOURCE_DRAFT_RESTORE) {
+            $this->checkNamesAreUnique($exportedContainerVersion, $source);
         }
 
         foreach ($exportedContainerVersion['tags'] as $tag) {
@@ -171,17 +186,22 @@ class Import
      * version can contain duplicate names, for example after restoring an older version, and we list them all so the
      * user knows which ones to rename or delete.
      */
-    private function checkNamesAreUnique($exportedContainerVersion)
+    private function checkNamesAreUnique($exportedContainerVersion, string $source)
     {
         $duplicates = array_merge(
-            $this->getDuplicateNames($exportedContainerVersion['tags'], 'TagManager_ErrorNamesUsedMoreThanOnceTag'),
-            $this->getDuplicateNames($exportedContainerVersion['triggers'], 'TagManager_ErrorNamesUsedMoreThanOnceTrigger'),
-            $this->getDuplicateNames($exportedContainerVersion['variables'], 'TagManager_ErrorNamesUsedMoreThanOnceVariable')
+            $this->getDuplicateNames($exportedContainerVersion['tags'], 'TagManager_NamedTag'),
+            $this->getDuplicateNames($exportedContainerVersion['triggers'], 'TagManager_NamedTrigger'),
+            $this->getDuplicateNames($exportedContainerVersion['variables'], 'TagManager_NamedVariable')
         );
 
         if (!empty($duplicates)) {
-            throw new Exception(Piwik::translate('TagManager_ErrorNamesUsedMoreThanOnce', implode(', ', $duplicates)));
+            throw new Exception(Piwik::translate($this->getDuplicateNamesTranslationKey($source), implode(', ', $duplicates)));
         }
+    }
+
+    private function getDuplicateNamesTranslationKey(string $source): string
+    {
+        return $source === self::SOURCE_FILE ? 'TagManager_ErrorNamesUsedMoreThanOnce' : 'TagManager_ErrorNamesUsedMoreThanOnceInDraft';
     }
 
     private function getDuplicateNames(array $entities, string $itemTranslationKey): array
@@ -238,11 +258,12 @@ class Import
     }
 
     /**
-     * @param bool $checkNamesAreUnique See {@see checkImportContainerIsPossible()}
+     * @param string $source Where the content comes from, one of the SOURCE_* constants
+     * @return string[] The items that got a new name because their name was already used, only when restoring a draft
      */
-    public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, bool $checkNamesAreUnique = true)
+    public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, string $source = self::SOURCE_FILE): array
     {
-        $this->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, $checkNamesAreUnique);
+        $this->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, $source);
 
         $existingTags = $this->tags->getContainerTags($idSite, $idContainerVersion);
         $existingTriggers = $this->triggers->getContainerTriggers($idSite, $idContainerVersion);
@@ -263,15 +284,18 @@ class Import
         }
 
         $ecv = $exportedContainerVersion;
+        $renamed = [];
 
         foreach ($ecv['variables'] as $variable) {
+            $name = $this->getNameToAdd($this->variables, 'TagManager_NamedVariable', $source, $idSite, $idContainerVersion, $variable['name'], $renamed);
+
             try {
                 Request::processRequest('TagManager.addContainerVariable', array(
                     'idSite' => $idSite,
                     'idContainer' => $idContainer,
                     'idContainerVersion' => $idContainerVersion,
                     'type' => $variable['type'],
-                    'name' => $variable['name'],
+                    'name' => $name,
                     'description' => $variable['description'],
                     'parameters' => $variable['parameters'],
                     'defaultValue' => $variable['default_value'],
@@ -284,12 +308,14 @@ class Import
 
         $idTriggerMapping = array();
         foreach ($ecv['triggers'] as $trigger) {
+            $name = $this->getNameToAdd($this->triggers, 'TagManager_NamedTrigger', $source, $idSite, $idContainerVersion, $trigger['name'], $renamed);
+
             $idTrigger = Request::processRequest('TagManager.addContainerTrigger', array(
                 'idSite' => $idSite,
                 'idContainer' => $idContainer,
                 'idContainerVersion' => $idContainerVersion,
                 'type' => $trigger['type'],
-                'name' => $trigger['name'],
+                'name' => $name,
                 'description' => $trigger['description'],
                 'parameters' => $trigger['parameters'],
                 'conditions' => $trigger['conditions'],
@@ -316,12 +342,14 @@ class Import
                 }
             }
 
+            $name = $this->getNameToAdd($this->tags, 'TagManager_NamedTag', $source, $idSite, $idContainerVersion, $tag['name'], $renamed);
+
             Request::processRequest('TagManager.addContainerTag', array(
                 'idSite' => $idSite,
                 'idContainer' => $idContainer,
                 'idContainerVersion' => $idContainerVersion,
                 'type' => $tag['type'],
-                'name' => $tag['name'],
+                'name' => $name,
                 'description' => $tag['description'],
                 'parameters' => $tag['parameters'],
                 'fireTriggerIds' => $fireTriggerIds,
@@ -334,5 +362,32 @@ class Import
                 'endDate' => $tag['end_date'],
             ));
         }
+
+        return $renamed;
+    }
+
+    /**
+     * The upfront check compares names exactly, but the database may consider names equal that differ, for example
+     * only in case or in trailing spaces, depending on its collation. So we ask the database before adding each one.
+     * When restoring a draft, a name that is already used gets a number added, so the rest of the draft is restored
+     * too. Otherwise we name the item, so the user knows which one to change.
+     *
+     * @param Tag|Trigger|Variable $model
+     * @param string[] $renamed
+     */
+    private function getNameToAdd($model, string $itemTranslationKey, string $source, $idSite, $idContainerVersion, string $name, array &$renamed): string
+    {
+        $uniqueName = $model->makeNameUnique((int) $idSite, (int) $idContainerVersion, $name);
+        if ($uniqueName === $name) {
+            return $name;
+        }
+
+        if ($source === self::SOURCE_DRAFT_RESTORE) {
+            $renamed[] = Piwik::translate($itemTranslationKey, $uniqueName);
+            return $uniqueName;
+        }
+
+        $item = Piwik::translate($itemTranslationKey, $name);
+        throw new Exception(Piwik::translate($this->getDuplicateNamesTranslationKey($source), $item));
     }
 }

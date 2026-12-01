@@ -641,11 +641,30 @@ class ContainerTest extends IntegrationTestCase
             $this->createContainerVersion($this->idSite, $this->idContainer1, $this->idContainer1draft);
             $this->fail('An exception was expected');
         } catch (\Exception $e) {
-            $this->assertSame('Some names are used more than once. Each tag, trigger and variable needs its own name. Rename or delete these items so their names are unique: Tag "myTag", Trigger "Mytrigger".', $e->getMessage());
+            $this->assertSame('Some names are used more than once in the draft. Each tag, trigger and variable needs its own name. Rename or delete these items in the draft so their names are unique: Tag "myTag", Trigger "Mytrigger".', $e->getMessage());
         }
 
         $this->assertSame([], $this->model->getContainerVersions($this->idSite, $this->idContainer1));
         $this->assertSame($draftBefore, $this->exportVersion($this->idSite, $this->idContainer1, $this->idContainer1draft));
+    }
+
+    public function test_createContainerVersion_namesTagWhoseNameTheDatabaseConsidersUsed()
+    {
+        $this->addTagsAndTriggersToVersion($this->idSite, $this->idContainer1draft);
+        // names that only differ in case are different in the upfront check, but equal for the database
+        Db::query('UPDATE ' . Common::prefixTable('tagmanager_tag') . ' SET `name` = ? WHERE idcontainerversion = ? AND `name` = ?', ['MYTAG1', $this->idContainer1draft, 'myTag2']);
+
+        try {
+            $this->createContainerVersion($this->idSite, $this->idContainer1, $this->idContainer1draft);
+            $this->fail('An exception was expected');
+        } catch (\Exception $e) {
+            $this->assertContains($e->getMessage(), [
+                'Some names are used more than once in the draft. Each tag, trigger and variable needs its own name. Rename or delete these items in the draft so their names are unique: Tag "myTag1".',
+                'Some names are used more than once in the draft. Each tag, trigger and variable needs its own name. Rename or delete these items in the draft so their names are unique: Tag "MYTAG1".',
+            ]);
+        }
+
+        $this->assertSame([], $this->model->getContainerVersions($this->idSite, $this->idContainer1));
     }
 
     public function test_createContainerVersion_removesIncompleteVersionWhenCopyingFails()

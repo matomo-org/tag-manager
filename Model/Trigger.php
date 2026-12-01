@@ -119,6 +119,14 @@ class Trigger extends BaseModel
         return $newParameters;
     }
 
+    /**
+     * Returns the given name, or the name with a number added if it is already used in the given container version.
+     */
+    public function makeNameUnique(int $idSite, int $idContainerVersion, string $name): string
+    {
+        return $this->dao->makeCopyNameUnique($idSite, $name, $idContainerVersion);
+    }
+
     public function getContainerTriggers($idSite, $idContainerVersion)
     {
         $triggers = $this->dao->getContainerTriggers($idSite, $idContainerVersion);

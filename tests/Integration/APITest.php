@@ -1466,23 +1466,126 @@ class APITest extends IntegrationTestCase
             $this->api->importContainerVersion(json_encode($import), $this->idSite, $this->idContainer);
             $this->fail('An expected exception has not been raised');
         } catch (\Exception $e) {
-            $this->assertStringStartsWith('Some names are used more than once.', $e->getMessage());
+            $this->assertStringStartsWith('Some names are used more than once in the imported file.', $e->getMessage());
             $this->assertStringEndsWith(': Tag "' . $import['tags'][0]['name'] . '".', $e->getMessage());
         }
 
         $this->assertSame($draftBefore, $this->api->exportContainerVersion($this->idSite, $this->idContainer));
     }
 
-    public function test_importContainerVersion_restoresDraftWithDuplicateNamesWhenImportFails()
+    public function test_importContainerVersion_checksNamesEvenWhenCalledAsDraftRestore()
+    {
+        // the parameter can be set by any API caller, so it must not skip the check
+        $draftBefore = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $import = $draftBefore;
+        $import['tags'][] = $import['tags'][0];
+
+        try {
+            $this->api->importContainerVersion(json_encode($import), $this->idSite, $this->idContainer, '', true);
+            $this->fail('An expected exception has not been raised');
+        } catch (\Exception $e) {
+            $this->assertStringStartsWith('Some names are used more than once in the imported file.', $e->getMessage());
+        }
+
+        $this->assertSame($draftBefore, $this->api->exportContainerVersion($this->idSite, $this->idContainer));
+    }
+
+    public function test_importContainerVersion_explainsThatNamesAreUsedMoreThanOnceInDraftWhenBackupFails()
     {
         $draft = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
-        $this->assertGreaterThanOrEqual(2, count($draft['tags']));
-        // a draft can contain duplicate names, eg after restoring an older version, even though the API does not allow adding them
-        Db::query('UPDATE ' . Common::prefixTable('tagmanager_tag') . ' SET `name` = ? WHERE idtag = ?', [$draft['tags'][0]['name'], $draft['tags'][1]['idtag']]);
+        $this->makeDraftNameUsedTwice('tagmanager_tag', 'idtag', $draft['tags']);
+        $draftBefore = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $versionsBefore = $this->api->getContainerVersions($this->idSite, $this->idContainer);
+
+        try {
+            $this->api->importContainerVersion($this->getEmptyImportJson(), $this->idSite, $this->idContainer, 'myBackup');
+            $this->fail('An expected exception has not been raised');
+        } catch (\Exception $e) {
+            $this->assertStringStartsWith('Some names are used more than once in the draft.', $e->getMessage());
+            $this->assertStringEndsWith(': Tag "' . $draft['tags'][0]['name'] . '".', $e->getMessage());
+        }
+
+        $this->assertSame($versionsBefore, $this->api->getContainerVersions($this->idSite, $this->idContainer));
+        $this->assertSame($draftBefore, $this->api->exportContainerVersion($this->idSite, $this->idContainer));
+    }
+
+    public function test_importContainerVersion_restoresWholeDraftWithDuplicateTagNamesWhenImportFails()
+    {
+        $draft = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $duplicateName = $this->makeDraftNameUsedTwice('tagmanager_tag', 'idtag', $draft['tags'], 'Tag & <b>"Ä"</b>');
         $draftBefore = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
 
-        // the draft is emptied before the import starts, and the import then fails on the tag without a fire trigger
-        $import = json_encode([
+        try {
+            $this->api->importContainerVersion($this->getImportJsonFailingAfterDraftIsEmptied(), $this->idSite, $this->idContainer);
+            $this->fail('An expected exception has not been raised');
+        } catch (\Exception $e) {
+            $this->assertStringStartsWith('Fire Trigger: A value needs to be provided.', $e->getMessage());
+            $this->assertStringEndsWith('The previous draft was restored, but some of its names were used more than once, so these items now have a new name: Tag "' . $duplicateName . ' (1)".', $e->getMessage());
+        }
+
+        $draftAfter = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $this->assertSameNames($draftBefore['variables'], $draftAfter['variables']);
+        $this->assertSameNames($draftBefore['triggers'], $draftAfter['triggers']);
+        $this->assertSameNames($draftBefore['tags'], $draftAfter['tags'], $duplicateName);
+    }
+
+    public function test_importContainerVersion_restoresWholeDraftWithDuplicateVariableNamesWhenImportFails()
+    {
+        // variables are restored first, so before, everything after the duplicate variable got lost
+        $draft = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $duplicateName = $this->makeDraftNameUsedTwice('tagmanager_variable', 'idvariable', $draft['variables']);
+        $draftBefore = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+
+        try {
+            $this->api->importContainerVersion($this->getImportJsonFailingAfterDraftIsEmptied(), $this->idSite, $this->idContainer);
+            $this->fail('An expected exception has not been raised');
+        } catch (\Exception $e) {
+            $this->assertStringEndsWith('these items now have a new name: Variable "' . $duplicateName . ' (1)".', $e->getMessage());
+        }
+
+        $draftAfter = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $this->assertSameNames($draftBefore['variables'], $draftAfter['variables'], $duplicateName);
+        $this->assertSameNames($draftBefore['triggers'], $draftAfter['triggers']);
+        $this->assertSameNames($draftBefore['tags'], $draftAfter['tags']);
+    }
+
+    /**
+     * A draft can contain names used more than once, eg after restoring an older version, even though the API does
+     * not allow adding them. Gives the second entity the name of the first one.
+     */
+    private function makeDraftNameUsedTwice(string $table, string $idColumn, array $entities, ?string $name = null): string
+    {
+        $this->assertGreaterThanOrEqual(2, count($entities));
+        $name = $name ?? $entities[0]['name'];
+        foreach ([$entities[0][$idColumn], $entities[1][$idColumn]] as $id) {
+            Db::query('UPDATE ' . Common::prefixTable($table) . ' SET `name` = ? WHERE ' . $idColumn . ' = ?', [$name, $id]);
+        }
+
+        return $name;
+    }
+
+    /**
+     * Compares the names, where the second use of the given duplicate name is expected to have got a number added
+     */
+    private function assertSameNames(array $before, array $after, ?string $duplicateName = null): void
+    {
+        $expected = array_column($before, 'name');
+        if ($duplicateName !== null) {
+            $expected[array_keys($expected, $duplicateName, true)[1]] = $duplicateName . ' (1)';
+        }
+        $actual = array_column($after, 'name');
+        sort($expected);
+        sort($actual);
+
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * The draft is emptied before the import starts, and the import then fails on the tag without a fire trigger
+     */
+    private function getImportJsonFailingAfterDraftIsEmptied(): string
+    {
+        return json_encode([
             'context' => WebContext::ID,
             'tags' => [[
                 'type' => CustomHtmlTag::ID,
@@ -1500,19 +1603,6 @@ class APITest extends IntegrationTestCase
             'triggers' => [],
             'variables' => [],
         ]);
-
-        try {
-            $this->api->importContainerVersion($import, $this->idSite, $this->idContainer);
-            $this->fail('An expected exception has not been raised');
-        } catch (\Exception $e) {
-            $this->assertStringStartsWith('Fire Trigger: A value needs to be provided.', $e->getMessage());
-        }
-
-        // the draft is restored up to the duplicate, as the name check is skipped when restoring it
-        $draftAfter = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
-        $this->assertSame(array_column($draftBefore['variables'], 'name'), array_column($draftAfter['variables'], 'name'));
-        $this->assertSame(array_column($draftBefore['triggers'], 'name'), array_column($draftAfter['triggers'], 'name'));
-        $this->assertContains($draft['tags'][0]['name'], array_column($draftAfter['tags'], 'name'));
     }
 
     private function getValidImportJson()

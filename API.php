@@ -1525,10 +1525,7 @@ class API extends \Piwik\Plugin\API
         }
 
         // we validate before actually creating a backup version
-        // restoring the draft after a failed import should bring back as much as possible, even when it already
-        // contained duplicate names, as it did before the names were checked upfront
-        $checkNamesAreUnique = !$_isDraftRestoreCall;
-        $this->import->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, $checkNamesAreUnique);
+        $this->import->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer);
         $this->import->checkCanReplaceExistingEntities($idSite, $idContainerVersion);
 
         if (!empty($backupName)) {
@@ -1538,18 +1535,26 @@ class API extends \Piwik\Plugin\API
         $this->containers->checkContainerVersionExists($idSite, $idContainer, $idContainerVersion);
         $this->enableGeneratePreview = false;
         try {
-            $this->import->importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $checkNamesAreUnique);
+            $this->import->importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion);
         } catch (Exception $e) {
             if (!$_isDraftRestoreCall && !empty($draft)) {
                 try {
-                    // rollback to old working draft
-                    $this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer) {
-                        $this->importContainerVersion(json_encode($draft, JSON_HEX_APOS), $idSite, $idContainer, '', true);
+                    // rollback to old working draft. We do not go through this API method, as its parameters can be
+                    // set by any caller, and restoring the draft skips the check for names used more than once
+                    $renamed = $this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer, $idContainerVersion) {
+                        return $this->import->importContainerVersion($draft, $idSite, $idContainer, $idContainerVersion, Import::SOURCE_DRAFT_RESTORE);
                     });
+                    $this->enableGeneratePreview = true;
+                    $this->updateContainerPreviewRelease($idSite, $idContainer);
 
                     if (!empty($backupVersionId)) {
                         // Delete the backup container only once the draft has actually been restored
                         $this->deleteContainerVersion($idSite, $idContainer, $backupVersionId);
+                    }
+
+                    if (!empty($renamed)) {
+                        $message = $e->getMessage() . ' ' . Piwik::translate('TagManager_DraftRestoredWithRenamedItems', implode(', ', $renamed));
+                        $e = new Exception($message, $e->getCode(), $e);
                     }
                 } catch (Exception $restoreException) {
                     // keep the backup version and let the original failure surface

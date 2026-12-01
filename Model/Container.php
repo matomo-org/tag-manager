@@ -18,6 +18,7 @@ use Piwik\Plugins\TagManager\Dao\ContainersDao;
 use Piwik\Plugins\TagManager\Context\ContextProvider;
 use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
 use Exception;
+use Piwik\Plugins\TagManager\API\Import;
 use Piwik\Plugins\TagManager\Input\Description;
 use Piwik\Plugins\TagManager\Input\IdSite;
 use Piwik\Plugins\TagManager\Input\Name;
@@ -257,13 +258,13 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
         // validate before creating the version so a failed import does not leave an empty version behind
         $import->checkVersionTypesAreAvailable($exported);
-        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer);
+        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer, Import::SOURCE_DRAFT);
 
         // create a new version
         $newIdContainerVersion = $this->versionsDao->createVersion($idSite, $idContainer, $name, $description, $createdDate, $createdBy);
 
         try {
-            $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion);
+            $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion, Import::SOURCE_DRAFT);
         } catch (Exception $e) {
             // do not leave an incomplete version behind that could be published and that holds the name
             $this->versionsDao->deleteVersion($idSite, $newIdContainerVersion, $this->getCurrentDateTime());
@@ -547,7 +548,7 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
 
         try {
-            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion);
+            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion, Import::SOURCE_DRAFT);
         } catch (Exception $e) {
             $this->deleteContainer($idDestinationSite, $idContainerNew);
             throw $e;
