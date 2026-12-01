@@ -381,7 +381,6 @@ class Variable extends BaseModel
         // Use the field metadata first, then keep legacy fallbacks for template types that allow inline variables.
         return (
             self::hasFieldConfigVariableParameter($parameterMetadata)
-            || !empty($parameterMetadata['uiControlAttributes']['templateVariables'])
             || ($entityType === 'CustomJsFunction' && $parameterMetadata['name'] === 'jsFunction')
             || ($entityType === 'CustomHtml' && $parameterMetadata['name'] === 'customHtml')
         );
