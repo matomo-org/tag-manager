@@ -1,0 +1,19 @@
+name: Translation Review
+
+on:
+  # nosec — runs no pull request code: the check reads Weblate's files as data, and only the merge job, which checks nothing out, gets the token
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: none
+
+jobs:
+  translation-review:
+    # Weblate's fork only (1607653 is the weblate account); Plugins CI reviews a branch of this repository.
+    if: ${{ github.event.pull_request.user.id == 1607653 && github.event.pull_request.head.repo.owner.id == 1607653 }}
+    uses: matomo-org/plugin-ci-workflows/.github/workflows/plugin-translation-review.yml@main
+    permissions:
+      contents: read
+    secrets:
+      approver-token: ${{ secrets.TESTS_ACCESS_TOKEN }}
