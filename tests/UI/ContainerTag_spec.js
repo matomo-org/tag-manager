@@ -217,7 +217,7 @@ describe("ContainerTag", function () {
         await page.waitForTimeout(250);
         await selectTagType('CustomHtml');
         await form.typeInCodeEditor(page, '.editTag [id=customHtml]', '{{PageUrl');
-        await page.waitForSelector('.editTag [id=customHtml] .cm-tooltip-autocomplete li');
+        await page.waitForSelector('.editTag [id=customHtml] .cm-tooltip-autocomplete li[aria-selected]');
 
         const suggestions = await page.evaluate(() => Array.from(
             document.querySelectorAll('.editTag [id=customHtml] .cm-tooltip-autocomplete li')
@@ -226,7 +226,10 @@ describe("ContainerTag", function () {
 
         await page.waitForTimeout(250);
         await page.keyboard.press('Enter');
-        await page.waitForTimeout(200);
+        await page.waitForFunction(() => {
+            const line = document.querySelector('.editTag [id=customHtml] .cm-line');
+            return line && line.textContent === '{{PageUrl}}';
+        }, { timeout: 5000 });
         expect(await form.getCodeEditorValue(page, '.editTag [id=customHtml]')).to.equal('{{PageUrl}}');
     });
 

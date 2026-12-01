@@ -29,6 +29,7 @@ use Piwik\Plugins\TagManager\Template\Tag\CustomHtmlTag;
 use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
 use Piwik\Plugins\TagManager\Template\Trigger\WindowLoadedTrigger;
 use Piwik\Plugins\TagManager\Template\Variable\CustomJsFunctionVariable;
+use Piwik\Plugins\TagManager\Template\Variable\CustomRequestProcessingVariable;
 use Piwik\Plugins\TagManager\Template\Variable\DataLayerVariable;
 use Piwik\Plugins\TagManager\Template\Variable\PreConfigured\ErrorUrlVariable;
 use Piwik\Plugins\TagManager\Template\Variable\ReferrerUrlVariable;
@@ -746,6 +747,18 @@ class VariableTest extends IntegrationTestCase
                 'referenceName' => 'ReferencingTestVariable',
             ]
         ], $result);
+    }
+
+    public function testGetVariableReferencesFromCustomRequestProcessingVariable()
+    {
+        $idVariable = $this->addContainerVariable($this->idSite, $this->containerVersion1, CustomJsFunctionVariable::ID, 'TestVariable', ['jsFunction' => 'function () { return 12345; }']);
+
+        $idReferencingVariable = $this->addContainerVariable($this->idSite, $this->containerVersion1, CustomRequestProcessingVariable::ID, 'ReferencingTestVariable', ['jsFunction' => 'function(request){ return request + {{TestVariable}}; }']);
+
+        $result = $this->model->getContainerVariableReferences($this->idSite, $this->containerVersion1, $idVariable);
+        $this->assertSame([['variable', $idReferencingVariable]], array_map(function ($reference) {
+            return [$reference['referenceType'], $reference['referenceId']];
+        }, $result));
     }
 
     public function testGetVariableReferencesListsEachReferencingItemOnce()

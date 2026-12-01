@@ -34,7 +34,7 @@ import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { findSyntaxProblems } from './syntaxCheck';
-import { templateVariables } from './templateVariables';
+import { getKnownVariables, templateVariables } from './templateVariables';
 
 const OPEN_TEMPLATE_VARIABLE_PATTERN = /\{\{[^{}\n]*/;
 const TEMPLATE_VARIABLE_NAME_PATTERN = /^[^{}\n]*$/;
@@ -43,22 +43,22 @@ const externalChange = Annotation.define();
 
 // Follows the rules of CodeMirror's defaultHighlightStyle, with theme-token colours (CodeEditor.less)
 const highlightStyle = HighlightStyle.define([
-  { tag: tags.meta, class: 'codeEditor__tokenMeta' },
-  { tag: tags.keyword, class: 'codeEditor__tokenKeyword' },
+  { tag: tags.meta, class: 'codeEditor__token codeEditor__tokenMeta' },
+  { tag: tags.keyword, class: 'codeEditor__token codeEditor__tokenKeyword' },
   {
     tag: [tags.atom, tags.bool, tags.url, tags.contentSeparator, tags.labelName],
-    class: 'codeEditor__tokenAtom',
+    class: 'codeEditor__token codeEditor__tokenAtom',
   },
-  { tag: [tags.literal, tags.inserted], class: 'codeEditor__tokenLiteral' },
-  { tag: [tags.string, tags.deleted], class: 'codeEditor__tokenString' },
-  { tag: [tags.regexp, tags.escape, tags.special(tags.string)], class: 'codeEditor__tokenSpecial' },
-  { tag: tags.definition(tags.variableName), class: 'codeEditor__tokenDefinition' },
-  { tag: tags.local(tags.variableName), class: 'codeEditor__tokenAtom' },
-  { tag: [tags.typeName, tags.namespace, tags.className], class: 'codeEditor__tokenType' },
-  { tag: [tags.special(tags.variableName), tags.macroName], class: 'codeEditor__tokenAtom' },
-  { tag: tags.definition(tags.propertyName), class: 'codeEditor__tokenDefinition' },
-  { tag: tags.comment, class: 'codeEditor__tokenComment' },
-  { tag: tags.invalid, class: 'codeEditor__tokenInvalid' },
+  { tag: [tags.literal, tags.inserted], class: 'codeEditor__token codeEditor__tokenLiteral' },
+  { tag: [tags.string, tags.deleted], class: 'codeEditor__token codeEditor__tokenString' },
+  { tag: [tags.regexp, tags.escape, tags.special(tags.string)], class: 'codeEditor__token codeEditor__tokenSpecial' },
+  { tag: tags.definition(tags.variableName), class: 'codeEditor__token codeEditor__tokenDefinition' },
+  { tag: tags.local(tags.variableName), class: 'codeEditor__token codeEditor__tokenAtom' },
+  { tag: [tags.typeName, tags.namespace, tags.className], class: 'codeEditor__token codeEditor__tokenType' },
+  { tag: [tags.special(tags.variableName), tags.macroName], class: 'codeEditor__token codeEditor__tokenAtom' },
+  { tag: tags.definition(tags.propertyName), class: 'codeEditor__token codeEditor__tokenDefinition' },
+  { tag: tags.comment, class: 'codeEditor__token codeEditor__tokenComment' },
+  { tag: tags.invalid, class: 'codeEditor__token codeEditor__tokenInvalid' },
 ]);
 
 function getLanguageSupport(language) {
@@ -67,7 +67,12 @@ function getLanguageSupport(language) {
 
 function createSyntaxLinter(options) {
   return linter((view) => {
-    const problems = findSyntaxProblems(view.state, options.language, !!options.ignoreTemplateVariables);
+    const problems = findSyntaxProblems(
+      view.state,
+      options.language,
+      !!options.ignoreTemplateVariables,
+      getKnownVariables(view.state),
+    );
     const diagnostics = problems.map((problem) => ({
       from: problem.from,
       to: problem.to,
@@ -80,6 +85,8 @@ function createSyntaxLinter(options) {
       options.onDiagnostics(diagnostics.length);
     }
     return diagnostics;
+  }, {
+    needsRefresh: (update) => getKnownVariables(update.startState) !== getKnownVariables(update.state),
   });
 }
 
@@ -177,6 +184,7 @@ function create(parent, options) {
       ? templateVariables(
         options.getVariables,
         options.formatUnknownVariableMessage || ((name) => name),
+        options.language !== 'html',
       )
       : [],
     EditorView.updateListener.of((update) => {
@@ -230,8 +238,8 @@ function create(parent, options) {
 
 window.TagManagerCodeEditor = {
   create,
-  findSyntaxProblems(text, language, ignoreTemplateVariables) {
+  findSyntaxProblems(text, language, ignoreTemplateVariables, knownVariables) {
     const state = EditorState.create({ doc: text, extensions: [getLanguageSupport(language)] });
-    return findSyntaxProblems(state, language, !!ignoreTemplateVariables);
+    return findSyntaxProblems(state, language, !!ignoreTemplateVariables, knownVariables || null);
   },
 };

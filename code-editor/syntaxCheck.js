@@ -8,10 +8,11 @@
 import { parse, parseExpressionAt } from 'acorn';
 import { IterMode } from '@lezer/common';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
+import { isKnownVariableName } from './variableNames';
 
 const PARSE_TIMEOUT_MS = 500;
 const MAX_PROBLEMS = 100;
-const TEMPLATE_VARIABLE_PATTERN = /\{\{[^{}\n]*\}\}/g;
+const TEMPLATE_VARIABLE_PATTERN = /\{\{([^{}\n]*)\}\}/g;
 const ACORN_POSITION_SUFFIX = /\s*\(\d+:\d+\)$/;
 const JSON_POSITION_PATTERN = /position (\d+)/;
 const JSON_POSITION_SUFFIX = /\s*in JSON at position \d+.*$/;
@@ -27,11 +28,14 @@ const JAVASCRIPT_TYPES = [
 const JSON_TYPES = ['application/json', 'application/ld+json'];
 const ACORN_OPTIONS = { ecmaVersion: 'latest', allowHashBang: false };
 
-export function getTemplateVariableRanges(text) {
+// Returns the {{variable}} ranges that the server replaces. Unknown variables stay as text.
+export function getTemplateVariableRanges(text, knownVariables = null, isExactMatch = false) {
   const ranges = [];
   let match = TEMPLATE_VARIABLE_PATTERN.exec(text);
   while (match) {
-    ranges.push([match.index, match.index + match[0].length]);
+    if (isKnownVariableName(knownVariables, match[1], isExactMatch)) {
+      ranges.push([match.index, match.index + match[0].length]);
+    }
     match = TEMPLATE_VARIABLE_PATTERN.exec(text);
   }
   TEMPLATE_VARIABLE_PATTERN.lastIndex = 0;
@@ -40,6 +44,18 @@ export function getTemplateVariableRanges(text) {
 
 function isInRanges(position, ranges) {
   return ranges.some(([from, to]) => position >= from && position <= to);
+}
+
+function isInsideJsonString(text, position) {
+  let isInString = false;
+  for (let index = 0; index < position; index += 1) {
+    if (isInString && text[index] === '\\') {
+      index += 1;
+    } else if (text[index] === '"') {
+      isInString = !isInString;
+    }
+  }
+  return isInString;
 }
 
 // Replaces each {{variable}} with a placeholder of the same length, so the parsers see valid
@@ -54,8 +70,7 @@ function maskTemplateVariables(text, offset, ranges, isJson) {
       return;
     }
     const length = end - start;
-    const isInsideString = text[start - 1] === '"';
-    const placeholder = isJson && !isInsideString
+    const placeholder = isJson && !isInsideJsonString(masked, start)
       ? `"${'_'.repeat(Math.max(0, length - 2))}"`
       : '_'.repeat(length);
     masked = masked.substring(0, start) + placeholder + masked.substring(end);
@@ -201,13 +216,15 @@ function checkHtml(state, variableRanges) {
   return problems.sort((a, b) => a.from - b.from).slice(0, MAX_PROBLEMS);
 }
 
-export function findSyntaxProblems(state, language, ignoreTemplateVariables) {
+export function findSyntaxProblems(state, language, ignoreTemplateVariables, knownVariables = null) {
   const text = state.doc.toString();
   if (!text.trim()) {
     return [];
   }
 
-  const variableRanges = ignoreTemplateVariables ? getTemplateVariableRanges(text) : [];
+  const variableRanges = ignoreTemplateVariables
+    ? getTemplateVariableRanges(text, knownVariables, language !== 'html')
+    : [];
   if (language === 'html') {
     return checkHtml(state, variableRanges);
   }

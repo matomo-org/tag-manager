@@ -12,12 +12,13 @@ import {
   ViewPlugin,
   hoverTooltip,
 } from '@codemirror/view';
+import { isKnownVariableName } from './variableNames';
 
 const TEMPLATE_VARIABLE_PATTERN = /\{\{([^{}\n]*)\}\}/g;
 
 const setKnownVariables = StateEffect.define();
 
-const knownVariablesField = StateField.define({
+export const knownVariablesField = StateField.define({
   create() {
     return null;
   },
@@ -37,17 +38,22 @@ const unknownVariableMark = Decoration.mark({
   class: 'codeEditor__tokenTemplateVariable codeEditor__tokenTemplateVariable--unknown',
 });
 
-function isUnknownVariable(state, name) {
-  const knownVariables = state.field(knownVariablesField);
-  return !!knownVariables && !knownVariables.has(name.trim());
+export function getKnownVariables(state) {
+  return state.field(knownVariablesField, false) || null;
 }
 
-const variableDecorator = new MatchDecorator({
-  regexp: TEMPLATE_VARIABLE_PATTERN,
-  decoration: (match, view) => (isUnknownVariable(view.state, match[1]) ? unknownVariableMark : variableMark),
-});
+function isUnknownVariable(state, name, isExactMatch) {
+  return !isKnownVariableName(getKnownVariables(state), name, isExactMatch);
+}
 
-function createVariableHighlighter(getVariables) {
+function createVariableHighlighter(getVariables, isExactMatch) {
+  const variableDecorator = new MatchDecorator({
+    regexp: TEMPLATE_VARIABLE_PATTERN,
+    decoration: (match, view) => (
+      isUnknownVariable(view.state, match[1], isExactMatch) ? unknownVariableMark : variableMark
+    ),
+  });
+
   return ViewPlugin.fromClass(class {
     constructor(view) {
       this.decorations = variableDecorator.createDeco(view);
@@ -88,7 +94,7 @@ function findVariableAt(state, position) {
     const to = from + match[0].length;
     if (position >= from && position <= to) {
       TEMPLATE_VARIABLE_PATTERN.lastIndex = 0;
-      return { from, to, name: match[1].trim() };
+      return { from, to, name: match[1] };
     }
     match = TEMPLATE_VARIABLE_PATTERN.exec(line.text);
   }
@@ -96,10 +102,10 @@ function findVariableAt(state, position) {
   return null;
 }
 
-function createUnknownVariableTooltip(formatMessage) {
+function createUnknownVariableTooltip(formatMessage, isExactMatch) {
   return hoverTooltip((view, position) => {
     const variable = findVariableAt(view.state, position);
-    if (!variable || !isUnknownVariable(view.state, variable.name)) {
+    if (!variable || !isUnknownVariable(view.state, variable.name, isExactMatch)) {
       return null;
     }
     return {
@@ -109,17 +115,17 @@ function createUnknownVariableTooltip(formatMessage) {
       create() {
         const dom = document.createElement('div');
         dom.className = 'codeEditor__variableTooltip';
-        dom.textContent = formatMessage(variable.name);
+        dom.textContent = formatMessage(variable.name.trim());
         return { dom };
       },
     };
   });
 }
 
-export function templateVariables(getVariables, formatUnknownVariableMessage) {
+export function templateVariables(getVariables, formatUnknownVariableMessage, isExactMatch) {
   return [
     knownVariablesField,
-    createVariableHighlighter(getVariables),
-    createUnknownVariableTooltip(formatUnknownVariableMessage),
+    createVariableHighlighter(getVariables, isExactMatch),
+    createUnknownVariableTooltip(formatUnknownVariableMessage, isExactMatch),
   ];
 }
