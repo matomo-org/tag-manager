@@ -82,13 +82,14 @@
 import { defineComponent } from 'vue';
 import { MatomoUrl } from 'CoreHome';
 import CodeEditor from '../CodeEditor/CodeEditor.vue';
-import { CodeEditorLanguage, CodeEditorVariable } from '../CodeEditor/loadCodeEditor';
-import { createVariableLoader } from './fetchContainerVariables';
+import { CodeEditorLanguage } from '../CodeEditor/loadCodeEditor';
+import { createVariableLoader, VariableLoader } from './fetchContainerVariables';
 import { ContainerVariableType } from '../types';
 
 interface CodeEditorInstance {
   insertAtCursor(text: string): void;
   openDiagnostics(): void;
+  reloadVariables(): void;
 }
 
 interface FieldCodeEditorState {
@@ -129,7 +130,7 @@ export default defineComponent({
       return !!(this.uiControlAttributes?.parseVariables
         || this.uiControlAttributes?.templateVariables);
     },
-    variableLoader(): (() => Promise<CodeEditorVariable[]>)|undefined {
+    variableLoader(): VariableLoader|undefined {
       const idContainer = MatomoUrl.parsed.value.idContainer as string|undefined;
       if (!this.canSelectVariable || !idContainer) {
         return undefined;
@@ -146,7 +147,13 @@ export default defineComponent({
     },
     selectVariable() {
       window.tagManagerHelper.selectVariable((variable: ContainerVariableType) => {
-        (this.$refs.editor as CodeEditorInstance).insertAtCursor(`{{${variable.id}}}`);
+        const editor = this.$refs.editor as CodeEditorInstance;
+        editor.insertAtCursor(`{{${variable.id}}}`);
+
+        if (this.variableLoader) {
+          this.variableLoader.reset();
+          editor.reloadVariables();
+        }
       });
     },
   },

@@ -9,9 +9,16 @@ import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createVariableLoader } from './fetchContainerVariables';
 
-const { insertAtCursorMock, openDiagnosticsMock } = vi.hoisted(() => ({
+const {
+  insertAtCursorMock,
+  openDiagnosticsMock,
+  reloadVariablesMock,
+  resetVariablesMock,
+} = vi.hoisted(() => ({
   insertAtCursorMock: vi.fn(),
   openDiagnosticsMock: vi.fn(),
+  reloadVariablesMock: vi.fn(),
+  resetVariablesMock: vi.fn(),
 }));
 
 vi.mock('CoreHome', () => ({
@@ -20,7 +27,7 @@ vi.mock('CoreHome', () => ({
 }));
 
 vi.mock('./fetchContainerVariables', () => ({
-  createVariableLoader: vi.fn(() => () => Promise.resolve([])),
+  createVariableLoader: vi.fn(() => Object.assign(() => Promise.resolve([]), { reset: resetVariablesMock })),
 }));
 
 vi.mock('../CodeEditor/CodeEditor.vue', () => ({
@@ -31,6 +38,7 @@ vi.mock('../CodeEditor/CodeEditor.vue', () => ({
     methods: {
       insertAtCursor: insertAtCursorMock,
       openDiagnostics: openDiagnosticsMock,
+      reloadVariables: reloadVariablesMock,
     },
     render() {
       return h('div');
@@ -56,6 +64,8 @@ describe('TagManager/Field/FieldCodeEditor', () => {
   beforeEach(() => {
     insertAtCursorMock.mockReset();
     openDiagnosticsMock.mockReset();
+    reloadVariablesMock.mockReset();
+    resetVariablesMock.mockReset();
     vi.mocked(createVariableLoader).mockClear();
   });
 
@@ -113,6 +123,21 @@ describe('TagManager/Field/FieldCodeEditor', () => {
     await wrapper.find('.fieldCodeEditor__actionButton').trigger('click');
 
     expect(insertAtCursorMock).toHaveBeenCalledWith('{{PageUrl}}');
+  });
+
+  it('loads the variables again after a variable is selected, as the dialog can create one', async () => {
+    window.tagManagerHelper = {
+      selectVariable: vi.fn((callback: (variable: { id: string }) => void) => {
+        callback({ id: 'NewVariable' });
+      }),
+    } as unknown as typeof window.tagManagerHelper;
+    const wrapper = mountField({ uiControlAttributes: { language: 'javascript', templateVariables: true } });
+
+    await wrapper.find('.fieldCodeEditor__actionButton').trigger('click');
+
+    expect(resetVariablesMock).toHaveBeenCalledTimes(1);
+    expect(reloadVariablesMock).toHaveBeenCalledTimes(1);
+    expect(resetVariablesMock.mock.invocationCallOrder[0]).toBeLessThan(reloadVariablesMock.mock.invocationCallOrder[0]);
   });
 
   it('shows the syntax status from the editor diagnostics', async () => {

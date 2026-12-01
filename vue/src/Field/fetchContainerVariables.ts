@@ -29,10 +29,15 @@ export function fetchContainerVariables(idContainer: string): Promise<CodeEditor
   ));
 }
 
-export function createVariableLoader(idContainer: string): () => Promise<CodeEditorVariable[]> {
+export interface VariableLoader {
+  (): Promise<CodeEditorVariable[]>;
+  reset(): void;
+}
+
+export function createVariableLoader(idContainer: string): VariableLoader {
   let variablesPromise: Promise<CodeEditorVariable[]>|null = null;
 
-  return () => {
+  const loadVariables = () => {
     if (!variablesPromise) {
       variablesPromise = fetchContainerVariables(idContainer).catch((error) => {
         variablesPromise = null;
@@ -42,4 +47,10 @@ export function createVariableLoader(idContainer: string): () => Promise<CodeEdi
 
     return variablesPromise;
   };
+
+  return Object.assign(loadVariables, {
+    reset() {
+      variablesPromise = null;
+    },
+  });
 }

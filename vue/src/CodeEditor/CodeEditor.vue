@@ -154,6 +154,11 @@ export default defineComponent({
         this.editor.openDiagnostics();
       }
     },
+    reloadVariables() {
+      if (this.editor) {
+        this.editor.reloadVariables();
+      }
+    },
     insertAtCursor(text: string) {
       if (this.editor) {
         this.editor.insertAtCursor(text);

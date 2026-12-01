@@ -38,6 +38,22 @@ const unknownVariableMark = Decoration.mark({
   class: 'codeEditor__tokenTemplateVariable codeEditor__tokenTemplateVariable--unknown',
 });
 
+const latestVariableRequests = new WeakMap();
+
+export function loadKnownVariables(view, getVariables, isCancelled) {
+  const request = getVariables();
+  latestVariableRequests.set(view, request);
+
+  request.then((variables) => {
+    if (isCancelled() || latestVariableRequests.get(view) !== request) {
+      return;
+    }
+    view.dispatch({
+      effects: setKnownVariables.of(new Set(variables.map((variable) => variable.id))),
+    });
+  }, () => undefined);
+}
+
 export function getKnownVariables(state) {
   return state.field(knownVariablesField, false) || null;
 }
@@ -59,14 +75,7 @@ function createVariableHighlighter(getVariables, isExactMatch) {
       this.decorations = variableDecorator.createDeco(view);
       this.isDestroyed = false;
 
-      getVariables().then((variables) => {
-        if (this.isDestroyed) {
-          return;
-        }
-        view.dispatch({
-          effects: setKnownVariables.of(new Set(variables.map((variable) => variable.id))),
-        });
-      }, () => undefined);
+      loadKnownVariables(view, getVariables, () => this.isDestroyed);
     }
 
     update(update) {

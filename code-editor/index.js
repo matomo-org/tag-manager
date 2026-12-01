@@ -34,7 +34,7 @@ import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { findSyntaxProblems } from './syntaxCheck';
-import { getKnownVariables, templateVariables } from './templateVariables';
+import { getKnownVariables, loadKnownVariables, templateVariables } from './templateVariables';
 
 const OPEN_TEMPLATE_VARIABLE_PATTERN = /\{\{[^{}\n]*/;
 const TEMPLATE_VARIABLE_NAME_PATTERN = /^[^{}\n]*$/;
@@ -206,6 +206,8 @@ function create(parent, options) {
     }),
   });
 
+  let isDestroyed = false;
+
   return {
     getValue() {
       return view.state.doc.toString();
@@ -230,7 +232,13 @@ function create(parent, options) {
     openDiagnostics() {
       openLintPanel(view);
     },
+    reloadVariables() {
+      if (options.getVariables) {
+        loadKnownVariables(view, options.getVariables, () => isDestroyed);
+      }
+    },
     destroy() {
+      isDestroyed = true;
       view.destroy();
     },
   };

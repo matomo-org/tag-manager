@@ -34,6 +34,7 @@ export interface CodeEditorHandle {
   insertAtCursor(text: string): void;
   focus(): void;
   openDiagnostics(): void;
+  reloadVariables(): void;
   destroy(): void;
 }
 

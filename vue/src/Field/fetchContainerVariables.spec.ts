@@ -69,6 +69,18 @@ describe('TagManager/Field/fetchContainerVariables', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('loads the variables again after a reset', async () => {
+    mockApiResponses();
+    const loadVariables = createVariableLoader('abc');
+
+    const first = await loadVariables();
+    loadVariables.reset();
+    const second = await loadVariables();
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it('loads the variables again after a failure', async () => {
     fetchMock.mockRejectedValueOnce(new Error('network'));
     const loadVariables = createVariableLoader('abc');
