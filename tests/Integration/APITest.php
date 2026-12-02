@@ -1473,6 +1473,26 @@ class APITest extends IntegrationTestCase
         $this->assertSame($draftBefore, $this->api->exportContainerVersion($this->idSite, $this->idContainer));
     }
 
+    public function test_importContainerVersion_failsBeforeReplacingDraftWhenNamesOnlyDifferInSurroundingSpaces()
+    {
+        // names are trimmed when they are saved, so these two would end up with the same name
+        $draftBefore = $this->api->exportContainerVersion($this->idSite, $this->idContainer);
+        $versionsBefore = $this->api->getContainerVersions($this->idSite, $this->idContainer);
+        $import = $draftBefore;
+        $import['tags'][] = array_merge($import['tags'][0], ['name' => ' ' . $import['tags'][0]['name'] . ' ']);
+
+        try {
+            $this->api->importContainerVersion(json_encode($import), $this->idSite, $this->idContainer, 'myBackup');
+            $this->fail('An expected exception has not been raised');
+        } catch (\Exception $e) {
+            $this->assertStringStartsWith('Some names are used more than once in the imported file.', $e->getMessage());
+            $this->assertStringEndsWith(': Tag "' . $import['tags'][0]['name'] . '".', $e->getMessage());
+        }
+
+        $this->assertSame($versionsBefore, $this->api->getContainerVersions($this->idSite, $this->idContainer));
+        $this->assertSame($draftBefore, $this->api->exportContainerVersion($this->idSite, $this->idContainer));
+    }
+
     public function test_importContainerVersion_checksNamesEvenWhenCalledAsDraftRestore()
     {
         // the parameter can be set by any API caller, so it must not skip the check

@@ -206,7 +206,7 @@ class Import
 
     private function getDuplicateNames(array $entities, string $itemTranslationKey): array
     {
-        $countByName = array_count_values(array_map('strval', array_column($entities, 'name')));
+        $countByName = array_count_values(array_map([$this, 'getNameAsSaved'], array_column($entities, 'name')));
 
         $duplicates = [];
         foreach ($countByName as $name => $count) {
@@ -377,17 +377,28 @@ class Import
      */
     private function getNameToAdd($model, string $itemTranslationKey, string $source, $idSite, $idContainerVersion, string $name, array &$renamed): string
     {
-        $uniqueName = $model->makeNameUnique((int) $idSite, (int) $idContainerVersion, $name);
-        if ($uniqueName === $name) {
+        $savedName = $this->getNameAsSaved($name);
+        $uniqueName = $model->makeNameUnique((int) $idSite, (int) $idContainerVersion, $savedName);
+        if ($uniqueName === $savedName) {
             return $name;
         }
 
         if ($source === self::SOURCE_DRAFT_RESTORE) {
             $renamed[] = Piwik::translate($itemTranslationKey, $uniqueName);
-            return $uniqueName;
+            // encoded, as the API decodes the name again, so it is saved exactly as $uniqueName
+            return htmlspecialchars($uniqueName, ENT_QUOTES);
         }
 
-        $item = Piwik::translate($itemTranslationKey, $name);
+        $item = Piwik::translate($itemTranslationKey, $savedName);
         throw new Exception(Piwik::translate($this->getDuplicateNamesTranslationKey($source), $item));
+    }
+
+    /**
+     * The API saves a name trimmed and with HTML entities such as &quot; decoded, eg in API::addContainerTag(), so
+     * names that only differ in these are the same name once saved.
+     */
+    private function getNameAsSaved($name): string
+    {
+        return trim(htmlspecialchars_decode((string) $name, ENT_QUOTES));
     }
 }
