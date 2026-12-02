@@ -488,13 +488,16 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
         // validate before creating the version so a failed import does not leave an empty version behind
         $import->checkVersionTypesAreAvailable($exported);
-        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer, Import::SOURCE_DRAFT);
+        $version = $this->versionsDao->getVersion($idSite, $idContainer, $idContainerVersion);
+        $isDraft = (int) $version['revision'] === ContainerVersionsDao::REVISION_DRAFT;
+        $source = $isDraft ? Import::SOURCE_DRAFT : Import::SOURCE_VERSION;
+        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer, $source);
 
         // create a new version
         $newIdContainerVersion = $this->versionsDao->createVersion($idSite, $idContainer, $name, $description, $createdDate, $createdBy);
 
         try {
-            $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion, Import::SOURCE_DRAFT);
+            $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion, $source);
         } catch (Exception $e) {
             // do not leave an incomplete version behind that could be published and that holds the name
             $this->versionsDao->deleteVersion($idSite, $newIdContainerVersion, $this->getCurrentDateTime());

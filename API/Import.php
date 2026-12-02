@@ -35,6 +35,11 @@ class Import
     public const SOURCE_DRAFT = 'draft';
 
     /**
+     * The content is a copy of a container version other than the draft, when a version is created from it
+     */
+    public const SOURCE_VERSION = 'version';
+
+    /**
      * The content is the draft that is restored after an import failed. Names used more than once are made unique
      * instead of stopping, so nothing that came after them gets lost.
      */
@@ -201,7 +206,14 @@ class Import
 
     private function getDuplicateNamesTranslationKey(string $source): string
     {
-        return $source === self::SOURCE_FILE ? 'TagManager_ErrorNamesUsedMoreThanOnce' : 'TagManager_ErrorNamesUsedMoreThanOnceInDraft';
+        switch ($source) {
+            case self::SOURCE_FILE:
+                return 'TagManager_ErrorNamesUsedMoreThanOnce';
+            case self::SOURCE_VERSION:
+                return 'TagManager_ErrorNamesUsedMoreThanOnceInVersion';
+            default:
+                return 'TagManager_ErrorNamesUsedMoreThanOnceInDraft';
+        }
     }
 
     private function getDuplicateNames(array $entities, string $itemTranslationKey): array

@@ -648,6 +648,22 @@ class ContainerTest extends IntegrationTestCase
         $this->assertSame($draftBefore, $this->exportVersion($this->idSite, $this->idContainer1, $this->idContainer1draft));
     }
 
+    public function test_createContainerVersion_saysNamesAreUsedMoreThanOnceInTheVersionItIsCreatedFrom()
+    {
+        $this->addTagsAndTriggersToVersion($this->idSite, $this->idContainer1draft);
+        $idVersion = $this->createContainerVersion($this->idSite, $this->idContainer1, $this->idContainer1draft, 'v1');
+        Db::query('UPDATE ' . Common::prefixTable('tagmanager_tag') . ' SET `name` = ? WHERE idcontainerversion = ?', ['myTag', $idVersion]);
+
+        try {
+            $this->createContainerVersion($this->idSite, $this->idContainer1, $idVersion, 'v2');
+            $this->fail('An exception was expected');
+        } catch (\Exception $e) {
+            $this->assertSame('Some names are used more than once in the version this version is created from. Each tag, trigger and variable needs its own name. Rename or delete these items in that version so their names are unique: Tag "myTag".', $e->getMessage());
+        }
+
+        $this->assertSame([$idVersion], array_column($this->model->getContainerVersions($this->idSite, $this->idContainer1), 'idcontainerversion'));
+    }
+
     public function test_createContainerVersion_namesTagWhoseNameTheDatabaseConsidersUsed()
     {
         $this->addTagsAndTriggersToVersion($this->idSite, $this->idContainer1draft);
