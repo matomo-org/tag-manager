@@ -224,8 +224,7 @@ describe("ContainerTag", function () {
         ).map((item) => item.textContent));
         expect(suggestions.some((suggestion) => suggestion.indexOf('PageUrl') === 0)).to.equal(true);
 
-        await page.waitForTimeout(250);
-        await page.keyboard.press('Enter');
+        await page.click('.editTag [id=customHtml] .cm-tooltip-autocomplete li[aria-selected]');
         await page.waitForFunction(() => {
             const line = document.querySelector('.editTag [id=customHtml] .cm-line');
             return line && line.textContent === '{{PageUrl}}';
