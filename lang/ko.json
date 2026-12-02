@@ -375,6 +375,7 @@
         "ErrorContainerDoesNotExist": "요청한 컨테이너 \"%s\"이(가) 없습니다.",
         "ErrorContainerIdDuplicate": "컨테이너 ID가 이미 사용 중입니다",
         "ErrorContainerReleaseDoesNotExist": "요청한 컨테이너 릴리스가 없습니다.",
+        "ErrorContainerTooLarge": "컨테이너가 너무 커져 생성할 수 없습니다. 변수가 다른 변수를 직접 또는 간접적으로 여러 번 참조하는지 확인하세요.",
         "ErrorContainerTriggerDoesNotExist": "요청한 컨테이너 트리거가 없습니다.",
         "ErrorContainerVersionDoesNotExist": "요청한 컨테이너 버전이 없습니다.",
         "ErrorContainerVersionImportIncomplete": "컨테이너를 가져올 수 없습니다. 지정한 컨테이너 버전이 불완전합니다. 컨텍스트, 태그, 트리거 및 변수 정보가 포함되어 있는지 확인하세요.",
