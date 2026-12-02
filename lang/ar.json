@@ -1057,6 +1057,7 @@
         "ScrollVerticalPercentageVariableName": "النسبة المئوية للتمرير العمودي",
         "SelectAVariable": "اختر متغيرًا",
         "SelectContainerForWebsite": "اختر الحاوية التي تريد استخدامها لموقعك. ملاحظة: يُعدّ Matomo حاوية مسبقًا بصورة تلقائية لكل موقع، ويحددها افتراضيًا. إذا أردت إعادة استخدام حاوية موجودة، فاخترها أدناه.",
+        "SentryRavenTagDSNDescription": "اسم مصدر البيانات (DSN) لمشروعك على sentry.io. يجب أن يكون على الشكل 'https://<key>@sentry.io/<project>'</project></key>",
         "SentryRavenTagDSNPlaceholder": "مثل https://12345abc@sentry.io/1234567",
         "SentryRavenTagDSNTitle": "DSN في Sentry.io",
         "SentryRavenTagDescription": "Sentry.io أداة مفتوحة المصدر لتتبع الأخطاء تتيح لك اكتشاف الأخطاء التي تحدث في موقعك.",
