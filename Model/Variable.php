@@ -416,6 +416,14 @@ class Variable extends BaseModel
         return '{{' . $variableName . '}}';
     }
 
+    /**
+     * Returns the given name, or the name with a number added if it is already used in the given container version.
+     */
+    public function makeNameUnique(int $idSite, int $idContainerVersion, string $name): string
+    {
+        return $this->dao->makeCopyNameUnique($idSite, $name, $idContainerVersion);
+    }
+
     public function getContainerVariables($idSite, $idContainerVersion)
     {
         $variables = $this->dao->getContainerVariables($idSite, $idContainerVersion);
