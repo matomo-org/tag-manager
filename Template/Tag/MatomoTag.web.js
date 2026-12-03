@@ -164,15 +164,22 @@
                       	tracker.requireCookieConsent();
                     }
 
+                    // Both cookie options are applied before the exemption call, which reads
+                    // the measurement consent cookie to answer whether consent is still awaited.
+                    // Asked while cookies are still on, it would answer about a cookie the
+                    // tracker is about to stop being able to read.
+                    if (matomoConfig.disableCookies) {
+                        tracker.disableCookies();
+                    }
+
                     if (matomoConfig.requireConsentForRestrictedData) {
+                        // An older tracker has no such call and cannot report the consent. It
+                        // keeps measuring every visitor under the policy, which is what the site
+                        // did before it selected this option, so nothing is put in its place.
+                        // Withholding cookies instead would take away the recognition across page
+                        // views the exemption allows, which is the opposite of what is asked for.
                         if (typeof tracker.requireConsentForRestrictedData === 'function') {
                             tracker.requireConsentForRestrictedData();
-                        } else if (typeof tracker.requireCookieConsent === 'function') {
-                            // An older tracker has no such call, and this option hides the two
-                            // that would otherwise withhold the cookies, so nothing would. Cookies
-                            // are still held back until consent, which is the half of the option
-                            // that tracker can honour; the consent reported is simply not acted on.
-                            tracker.requireCookieConsent();
                         }
                     }
 
@@ -182,10 +189,6 @@
 
                     if (matomoConfig.disableCampaignParameters) {
                         tracker.disableCampaignParameters();
-                    }
-
-                    if (matomoConfig.disableCookies) {
-                        tracker.disableCookies();
                     }
 
                     if (matomoConfig.enableCrossDomainLinking) {
