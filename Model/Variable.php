@@ -63,6 +63,10 @@ class Variable extends BaseModel
         $theName = new Name($name);
         $theName->check();
 
+        if (is_string($name) && trim($name) !== $name) {
+            throw new \Exception('Variable name cannot contain leading or trailing whitespace.');
+        }
+
         if ($this->variablesProvider->getPreConfiguredVariable($name)) {
             throw new \Exception(Piwik::translate('TagManager_ErrorVariableNameInUseByPreconfiguredVariable'));
         }
