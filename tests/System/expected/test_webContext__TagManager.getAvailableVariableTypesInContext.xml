@@ -1457,6 +1457,8 @@
 						<type>string</type>
 						<uiControl>textarea</uiControl>
 						<uiControlAttributes>
+							<language>javascript</language>
+							<templateVariables>1</templateVariables>
 							<placeholder>e.g. function () { return &quot;&quot;; }</placeholder>
 						</uiControlAttributes>
 						<availableValues />
@@ -1465,6 +1467,10 @@
 						<introduction />
 						<condition />
 						<fullWidth>0</fullWidth>
+						<component>
+							<plugin>TagManager</plugin>
+							<name>FieldCodeEditor</name>
+						</component>
 					</row>
 				</parameters>
 			</row>
@@ -1906,6 +1912,8 @@
 						<type>string</type>
 						<uiControl>textarea</uiControl>
 						<uiControlAttributes>
+							<language>javascript</language>
+							<templateVariables>1</templateVariables>
 						</uiControlAttributes>
 						<availableValues />
 						<description>The function will be called once the request (query parameters string) has been prepared, and before the request content is sent. If the return value evaluates to false, no request will be sent. Must start with &quot;function(request){&quot;.</description>
@@ -1913,6 +1921,10 @@
 						<introduction />
 						<condition />
 						<fullWidth>0</fullWidth>
+						<component>
+							<plugin>TagManager</plugin>
+							<name>FieldCodeEditor</name>
+						</component>
 					</row>
 				</parameters>
 			</row>

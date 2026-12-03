@@ -54,6 +54,11 @@ describe("ContainerTag", function () {
         await form.sendFieldValue(page, '.editTag [id=' + tagName + ']', value);
     }
 
+    async function setCodeEditorValue(tagName, value)
+    {
+        await form.sendCodeEditorValue(page, '.editTag [id=' + tagName + ']', value);
+    }
+
     async function selectParameterValue(tagName, value)
     {
         await form.selectValue(page, '.editTag [id=' + tagName + ']', value);
@@ -205,6 +210,28 @@ describe("ContainerTag", function () {
       await capture.page(page, 'create_new_with_goal_tracking_type');
     });
 
+    it('should suggest container variables after typing {{ in the custom HTML editor', async function () {
+        await page.goto(container1Base);
+        await page.click('.createNewTag');
+        await page.waitForNetworkIdle();
+        await page.waitForTimeout(250);
+        await selectTagType('CustomHtml');
+        await form.typeInCodeEditor(page, '.editTag [id=customHtml]', '{{PageUrl');
+        await page.waitForSelector('.editTag [id=customHtml] .cm-tooltip-autocomplete li[aria-selected]');
+
+        const suggestions = await page.evaluate(() => Array.from(
+            document.querySelectorAll('.editTag [id=customHtml] .cm-tooltip-autocomplete li')
+        ).map((item) => item.textContent));
+        expect(suggestions.some((suggestion) => suggestion.indexOf('PageUrl') === 0)).to.equal(true);
+
+        await page.click('.editTag [id=customHtml] .cm-tooltip-autocomplete li[aria-selected]');
+        await page.waitForFunction(() => {
+            const line = document.querySelector('.editTag [id=customHtml] .cm-line');
+            return line && line.textContent === '{{PageUrl}}';
+        }, { timeout: 5000 });
+        expect(await form.getCodeEditorValue(page, '.editTag [id=customHtml]')).to.equal('{{PageUrl}}');
+    });
+
     it('should be able to prefill tag', async function () {
         await page.goto(container1Base);
         await page.click('.createNewTag');
@@ -212,7 +239,7 @@ describe("ContainerTag", function () {
         await page.waitForTimeout(250);
         await selectTagType('CustomHtml');
         await form.selectValue(page, '.fireTrigger0 [name=fire_triggers]', 'Mytrigger3');
-        await setParameterValue('customHtml', '<script></script>');
+        await setCodeEditorValue('customHtml', '<script></script>');
         await capture.page(page, 'create_new_prefilled');
     });
 
@@ -447,7 +474,7 @@ describe("ContainerTag", function () {
     it('should be possible to start create a tag and show advanced settings', async function () {
         await selectTagType('CustomHtml');
         await form.selectValue(page, '.fireTrigger0 [name=fire_triggers]', 'Mytrigger3');
-        await setParameterValue('customHtml', '<script></script>');
+        await setCodeEditorValue('customHtml', '<script></script>');
         await page.click('.showAdvancedSettings');
         await capture.page(page, 'create_advanced_prefilled1');
     });
@@ -532,7 +559,7 @@ describe("ContainerTag", function () {
         await page.waitForTimeout(250);
         await selectTagType('CustomHtml');
         await form.selectValue(page, '.fireTrigger0 [name=fire_triggers]', 'updatedTrigger');
-        await setParameterValue('customHtml', '<script></script>');
+        await setCodeEditorValue('customHtml', '<script></script>');
         await setParameterValue('name', 'Test tag with a really long name. Abcdefghijklmnopqrstuvwxyz1234567890Abcdefghijklmnopqrstuvwxyz1234567890Abcdefghijklmnopqrstuvwxyz1234567890Abcdefghijklmnopqrstuvwxyz1234567890Abcdefghijklmnopqrstuvwxyz1234567890Abcdefghijklmnopqrstuvwxyz1234567890Abcde');
         await createOrUpdateTag();
         await capture.page(page, 'create_new_long_name');

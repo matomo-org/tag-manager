@@ -57,3 +57,9 @@ SEPARATELY LICENSED COMPONENTS AND LIBRARIES
 	Name: Secure-Filters in CustomHtmlTag.web.js
 	Link: https://github.com/salesforce/secure-filters/blob/master/lib/secure-filters.js
 	License: BSD-3-Clause (https://github.com/salesforce/secure-filters/blob/master/LICENSE.txt)
+
+	Name: CodeMirror, Lezer, acorn and their dependencies (code editor bundle)
+	Link: https://codemirror.net/
+	Link: https://github.com/acornjs/acorn
+	Path: vue/lib/code-editor/code-editor.min.js
+	License: MIT License (all bundled packages, versions and licence texts are listed in vue/lib/code-editor/code-editor.min.js.LICENSE.txt)

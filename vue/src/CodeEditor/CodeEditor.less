@@ -1,0 +1,317 @@
+.codeEditor {
+  @_radius: 8px;
+  @_fontSize: 13px;
+  @_lineHeight: 20px;
+  @_minHeight: 160px;
+
+  // the field box mirrors FieldSelect.less, so the editor matches the other form fields
+  .codeEditor__fieldBox() {
+    color: @theme-color-text;
+    background: @theme-color-background-contrast;
+    border: 1px solid @theme-color-border;
+    border-radius: @_radius;
+  }
+
+  .codeEditor__fieldBox--active() {
+    border-color: @theme-color-link;
+  }
+
+  .codeEditor__fallback {
+    .codeEditor__fieldBox();
+    box-sizing: border-box;
+    width: 100%;
+    min-height: @_minHeight;
+    padding: 8px 12px;
+    font-family: monospace;
+    font-size: @_fontSize;
+    line-height: @_lineHeight;
+    resize: vertical;
+  }
+
+  .codeEditor__fallback:hover,
+  .codeEditor__fallback:focus {
+    .codeEditor__fieldBox--active();
+  }
+
+  .codeEditor__fallback:focus-visible {
+    outline: 2px solid @theme-color-focus-ring;
+    outline-offset: -2px;
+  }
+
+  // the container stays empty until the editor bundle has loaded
+  .codeEditor__editor:empty {
+    display: none;
+  }
+
+  .codeEditor__editor:hover,
+  .codeEditor__editor:focus-within {
+    .codeEditor__fieldBox--active();
+  }
+
+  .codeEditor__editor:has(:focus-visible) {
+    outline: 2px solid @theme-color-focus-ring;
+    outline-offset: -2px;
+  }
+
+  .codeEditor__editor {
+    .codeEditor__fieldBox();
+    overflow: hidden;
+
+    // override: CodeMirror builds its DOM at runtime and ships a base theme with fixed light
+    // colours. These rules set its size and replace those colours with theme tokens, so the
+    // editor also works in dark mode. The selectors need the block wrapper to outweigh the
+    // base theme, which CodeMirror adds to the page after our stylesheet.
+    .cm-editor {
+      max-height: 70vh;
+      font-size: @_fontSize;
+    }
+
+    .cm-focused {
+      outline: none;
+    }
+
+    .cm-scroller {
+      overflow: auto;
+      line-height: @_lineHeight;
+    }
+
+    .cm-content,
+    .cm-gutter {
+      min-height: @_minHeight;
+    }
+
+    .cm-content {
+      padding: 8px 0;
+      caret-color: @theme-color-text;
+    }
+
+    .cm-line {
+      padding: 0 12px;
+    }
+
+    .cm-cursor {
+      border-left-color: @theme-color-text;
+    }
+
+    .cm-placeholder {
+      color: @theme-color-text-placeholder;
+    }
+
+    .cm-gutters {
+      color: @theme-color-text-lighter;
+      background: @theme-color-background-tinyContrast;
+      border-right: 1px solid @theme-color-border;
+    }
+
+    .cm-lineNumbers .cm-gutterElement {
+      padding: 0 4px 0 12px;
+    }
+
+    .cm-activeLineGutter {
+      color: @theme-color-text;
+      background: transparent;
+    }
+
+    .cm-lineNumbers .cm-activeLineGutter {
+      box-shadow: inset 2px 0 0 @theme-color-text-lighter;
+    }
+
+    .cm-selectionBackground {
+      background: @theme-color-background-lowContrast;
+    }
+
+    .cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground {
+      background: @theme-color-border-brand;
+    }
+
+    .cm-selectionMatch {
+      background: @theme-color-background-brand-lowContrast;
+    }
+
+    .cm-matchingBracket {
+      background: @theme-color-border-brand;
+    }
+
+    .cm-nonmatchingBracket {
+      color: @theme-color-danger;
+      background: transparent;
+    }
+
+    .cm-lintRange-warning {
+      background-image: none;
+      text-decoration: underline wavy @theme-color-warning;
+      text-underline-offset: 3px;
+    }
+
+    .cm-diagnostic-warning {
+      border-left-color: @theme-color-warning;
+    }
+
+    .cm-panels {
+      color: @theme-color-text;
+      background: @theme-color-background-tinyContrast;
+      border-color: @theme-color-border;
+    }
+
+    .cm-button {
+      background: @theme-color-background-contrast;
+      border: 1px solid @theme-color-border;
+      border-radius: 4px;
+    }
+
+    .cm-button:hover,
+    .cm-button:active {
+      border-color: @theme-color-link;
+      background-image: none;
+    }
+
+    // override: Materialize styles every input without the browser-default class as an
+    // underlined 3rem field, and hides native checkboxes for its own checkbox markup
+    .cm-search .cm-textfield {
+      .codeEditor__fieldBox();
+      width: auto;
+      height: auto;
+      padding: 4px 8px;
+      font-size: @_fontSize;
+      box-shadow: none;
+    }
+
+    .cm-search .cm-textfield:focus {
+      .codeEditor__fieldBox--active();
+      box-shadow: none;
+    }
+
+    .cm-search input[type=checkbox] {
+      position: static;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cm-panel-lint ul {
+      font-family: monospace;
+      font-size: @_fontSize;
+      outline: none;
+    }
+
+    // override: the lint panel colours its selected row with fixed and system colours
+    .cm-panel.cm-panel-lint ul [aria-selected],
+    .cm-panel.cm-panel-lint ul:focus [aria-selected] {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
+    .cm-tooltip {
+      color: @theme-color-text;
+      background: @theme-color-background-contrast;
+      border: 1px solid @theme-color-border;
+      border-radius: @_radius;
+      box-shadow: @theme-shadow-overlay;
+    }
+
+    .cm-tooltip.cm-tooltip-autocomplete ul {
+      max-height: 280px;
+      padding: 4px;
+    }
+
+    .cm-tooltip.cm-tooltip-autocomplete li {
+      padding: 6px 8px;
+      line-height: @_lineHeight;
+      color: @theme-color-text-lighter;
+      border-radius: @_radius;
+    }
+
+    .cm-tooltip-autocomplete li[aria-selected] {
+      color: @theme-color-text;
+      background: @theme-color-background-base;
+    }
+
+    .cm-completionMatchedText {
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .cm-completionDetail {
+      margin-left: 12px;
+      font-style: normal;
+      color: @theme-color-text-lighter;
+    }
+
+    // the width and height match COMPLETION_INFO_MIN_SPACE and the list height in the
+    // editor bundle, which places the panel next to the selected item
+    .cm-tooltip.cm-completionInfo {
+      width: 280px;
+      max-width: none;
+      max-height: 280px;
+      padding: 12px;
+      overflow: auto;
+      line-height: @_lineHeight;
+    }
+
+    .cm-completionInfo-right {
+      margin-left: 4px;
+    }
+
+    .cm-completionInfo-left {
+      margin-right: 4px;
+    }
+  }
+}
+
+// syntax colours follow CodeMirror's default highlight style, each one mapped to the closest
+// theme token. Mixes use oklch so the colours keep their saturation. Tokens that are too light
+// for text get a little of the text colour, which makes them darker in light mode and lighter
+// in dark mode, so each colour keeps at least 4.5:1 contrast in both modes.
+.codeEditor__tokenKeyword {
+  color: color-mix(in oklch, @theme-color-link 50%, @theme-color-danger);
+}
+
+.codeEditor__tokenAtom {
+  color: color-mix(in oklch, @theme-color-link 80%, @theme-color-text);
+}
+
+.codeEditor__tokenLiteral,
+.codeEditor__tokenType {
+  color: color-mix(in oklch, @theme-color-success 80%, @theme-color-text);
+}
+
+.codeEditor__tokenString,
+.codeEditor__tokenInvalid {
+  color: @theme-color-danger;
+}
+
+.codeEditor__tokenSpecial {
+  color: color-mix(in oklch, color-mix(in oklch, @theme-color-danger 50%, @theme-color-warning) 90%, @theme-color-text);
+}
+
+.codeEditor__tokenDefinition {
+  color: @theme-color-link;
+}
+
+.codeEditor__tokenComment {
+  color: color-mix(in oklch, color-mix(in oklch, @theme-color-danger 50%, @theme-color-warning) 80%, @theme-color-text);
+}
+
+.codeEditor__tokenMeta {
+  color: @theme-color-text-light;
+}
+
+.codeEditor__tokenTemplateVariable {
+  color: @theme-color-text-brand;
+}
+
+// the language highlighting inside a variable (eg JS punctuation in a script) takes the
+// variable style, so the whole {{Name}} reads as one token
+.codeEditor__tokenTemplateVariable .codeEditor__token {
+  color: inherit;
+  font-style: normal;
+}
+
+.codeEditor__tokenTemplateVariable--unknown {
+  text-decoration: underline wavy @theme-color-warning;
+  text-underline-offset: 3px;
+}
+
+.codeEditor__variableTooltip {
+  padding: 6px 10px;
+  font-size: 13px;
+}
