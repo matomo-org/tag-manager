@@ -1071,6 +1071,7 @@
         "UrlParameterVariableNameTitle": "Emër Parametri URL",
         "UrlVariableDescription": "Merr vlerën e URL-së së faqes së tanishme.",
         "UrlVariableName": "Ndryshore URL-je",
+        "UseCustomTemplateCapabilityPermissionRequiredDescription": "",
         "UseCustomTemplateCapabilityRequired": "Kjo është një Gjedhe Vetjake që mund të krijohet ose përpunohet nga një “Përgjegjës”, ose një përdorues me aftësi “%1$s”",
         "UserAgentVariableDescription": "Merr vlerën e agjentit të përdoruesit, që përfshin hollësi mbi sistemin operativ dhe shfletuesin e pajisjes së vizitorit të atëhershëm.",
         "UserAgentVariableName": "Agjent Përdoruesi",
