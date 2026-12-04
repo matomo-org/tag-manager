@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Containerul solicitat \"%s\" nu există.",
         "ErrorContainerIdDuplicate": "ID-ul containerului este deja folosit",
         "ErrorContainerReleaseDoesNotExist": "Lansarea de container solicitată nu există.",
+        "ErrorContainerTooLarge": "Containerul ar fi prea mare pentru a fi generat. Verificați dacă variabilele fac referire de multe ori la alte variabile, direct sau unele prin intermediul altora.",
         "ErrorContainerTriggerDoesNotExist": "Declanșatorul de container solicitat nu există.",
         "ErrorContainerVersionDoesNotExist": "Versiunea de container solicitată nu există.",
         "ErrorContainerVersionImportIncomplete": "Containerul nu poate fi importat. Versiunea de container specificată este incompletă. Asigurați-vă că include informațiile despre context, etichete, declanșatoare și variabile.",
