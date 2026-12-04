@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Behaldaren «%s» som du bad om, finst ikkje.",
         "ErrorContainerIdDuplicate": "Behaldar-ID-en er allereie i bruk",
         "ErrorContainerReleaseDoesNotExist": "Behaldarutgivinga du bad om, finst ikkje.",
+        "ErrorContainerTooLarge": "Behaldaren ville blitt for stor til å genererast. Sjekk om variablar refererer til andre variablar mange gonger, direkte eller via kvarandre.",
         "ErrorContainerTriggerDoesNotExist": "Behaldarutløysaren du bad om, finst ikkje.",
         "ErrorContainerVersionDoesNotExist": "Behaldarversjonen du bad om, finst ikkje.",
         "ErrorContainerVersionImportIncomplete": "Kan ikkje importere behaldaren. Den oppgitte behaldarversjonen er ufullstendig. Sjå til at han inneheld informasjon om kontekst, taggar, utløysarar og variablar.",
