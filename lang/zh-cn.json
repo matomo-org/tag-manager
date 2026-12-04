@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "请求的容器 \"%s\" 不存在。",
         "ErrorContainerIdDuplicate": "此容器 ID 已被使用",
         "ErrorContainerReleaseDoesNotExist": "请求的容器发布不存在。",
+        "ErrorContainerTooLarge": "容器过大，无法生成。请检查是否有变量多次引用其他变量（无论是直接引用还是相互间接引用）。",
         "ErrorContainerTriggerDoesNotExist": "请求的容器触发器不存在。",
         "ErrorContainerVersionDoesNotExist": "请求的容器版本不存在。",
         "ErrorContainerVersionImportIncomplete": "无法导入容器。指定的容器版本不完整。请确保其中包含上下文、标签、触发器和变量信息。",
