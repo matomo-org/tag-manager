@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Forespurt «%s»-beholder finnes ikke.",
         "ErrorContainerIdDuplicate": "Beholder-ID-en er allerede i bruk",
         "ErrorContainerReleaseDoesNotExist": "Forespurt beholder-utgivelse finnes ikke.",
+        "ErrorContainerTooLarge": "Beholderen ville blitt for stor til å genereres. Sjekk om variabler refererer til andre variabler mange ganger, direkte eller via hverandre.",
         "ErrorContainerTriggerDoesNotExist": "Forespurt beholderutløser finnes ikke.",
         "ErrorContainerVersionDoesNotExist": "Forespurt beholderversjon finnes ikke.",
         "ErrorContainerVersionImportIncomplete": "Kan ikke importere beholder. Angitt beholderversjon er ufullstendig. Forsikre deg om at den inkluderer kontekst, tagger, utløsere, og variabelinfo.",
