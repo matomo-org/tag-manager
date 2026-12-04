@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Níl an coimeádán iarrtha \"%s\" ann.",
         "ErrorContainerIdDuplicate": "Tá an Aitheantas Coimeádán in úsáid cheana féin",
         "ErrorContainerReleaseDoesNotExist": "Níl an scaoileadh coimeádán iarrtha ann.",
+        "ErrorContainerTooLarge": "Bheadh an coimeádán rómhór le giniúint. Seiceáil le do thoil an ndéanann athróga tagairt d'athróga eile go minic, go díreach nó go hindíreach trí athróga eile.",
         "ErrorContainerTriggerDoesNotExist": "Níl an truicear coimeádán iarrtha ann.",
         "ErrorContainerVersionDoesNotExist": "Níl an leagan coimeádán iarrtha ann.",
         "ErrorContainerVersionImportIncomplete": "Ní féidir an coimeádán a allmhairiú. Tá an leagan coimeádán sonraithe neamhiomlán. Cinntigh go bhfuil faisnéis comhthéacs, clibeanna, truicear agus athróg san áireamh ann.",
