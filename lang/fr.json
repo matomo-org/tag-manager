@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Le conteneur \"%s\" n'existe pas.",
         "ErrorContainerIdDuplicate": "L'ID de conteneur est déjà utilisé",
         "ErrorContainerReleaseDoesNotExist": "La publication de conteneur demandée n'existe pas.",
+        "ErrorContainerTooLarge": "Le conteneur serait trop volumineux pour être généré. Veuillez vérifier si des variables font de nombreuses fois référence à d'autres variables, directement ou par l'intermédiaire les unes des autres.",
         "ErrorContainerTriggerDoesNotExist": "Le déclencheur de conteneur demandé n'existe pas.",
         "ErrorContainerVersionDoesNotExist": "La version de conteneur demandée n'existe pas.",
         "ErrorContainerVersionImportIncomplete": "Impossible d'importer le conteneur. La version de conteneur spécifiée est incomplète. Assurez-vous qu'elle contient les informations sur le contexte, les balises, les déclencheurs et les variables.",

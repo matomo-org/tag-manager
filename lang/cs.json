@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Požadovaný kontejner „%s“ neexistuje.",
         "ErrorContainerIdDuplicate": "ID kontejneru se již používá.",
         "ErrorContainerReleaseDoesNotExist": "Požadované nasazení kontejneru neexistuje.",
+        "ErrorContainerTooLarge": "Kontejner by byl příliš velký na to, aby mohl být vygenerován. Zkontrolujte, zda proměnné mnohokrát neodkazují na jiné proměnné, ať už přímo, nebo prostřednictvím sebe navzájem.",
         "ErrorContainerTriggerDoesNotExist": "Požadovaný spouštěč kontejneru neexistuje.",
         "ErrorContainerVersionDoesNotExist": "Požadovaná verze kontejneru neexistuje.",
         "ErrorContainerVersionImportIncomplete": "Kontejner nelze importovat. Zadaná verze kontejneru není úplná. Ujistěte se, že obsahuje údaje o kontextu, značkách, spouštěčích a proměnných.",
