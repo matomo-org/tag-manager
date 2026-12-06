@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Der gesuchte Container \"%s\" existiert nicht.",
         "ErrorContainerIdDuplicate": "Die Container-ID wird bereits verwendet",
         "ErrorContainerReleaseDoesNotExist": "Der gesuchte Containerrelease existiert nicht.",
+        "ErrorContainerTooLarge": "Der Container wäre zu groß, um generiert zu werden. Bitte prüfen Sie, ob Variablen sehr häufig auf andere Variablen verweisen, direkt oder über gegenseitige Verweise.",
         "ErrorContainerTriggerDoesNotExist": "Der gesuchte Container-Trigger existiert nicht.",
         "ErrorContainerVersionDoesNotExist": "Die gesuchte Containerversion existiert nicht.",
         "ErrorContainerVersionImportIncomplete": "Kann Container nicht importieren. Die angegebene Containerversion ist nicht komplett. Stellen Sie sicher, dass sie Inhalt, Tags, Trigger und Variableninformationen enthält.",

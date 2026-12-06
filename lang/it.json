@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Il contenitore richiesto \"%s\" non esiste.",
         "ErrorContainerIdDuplicate": "L'ID Contenitore è già in uso",
         "ErrorContainerReleaseDoesNotExist": "La release del contenitore richiesta non esiste.",
+        "ErrorContainerTooLarge": "Il contenitore sarebbe troppo grande per essere generato. Controlla se le variabili fanno riferimento molte volte ad altre variabili, direttamente o l'una tramite l'altra.",
         "ErrorContainerTriggerDoesNotExist": "Il trigger del contenitore richiesto non esiste.",
         "ErrorContainerVersionDoesNotExist": "La versione del contenitore richiesta non esiste.",
         "ErrorContainerVersionImportIncomplete": "Impossibile importare il contenitore. La versione specificata del contenitore è incompleta. Assicurati che essa includa contesto, tag, trigger e informazioni sulle variabili.",

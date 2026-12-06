@@ -377,6 +377,7 @@
         "ErrorContainerDoesNotExist": "Den ønskede container \"%s\" findes ikke.",
         "ErrorContainerIdDuplicate": "Container-id'et er allerede i brug",
         "ErrorContainerReleaseDoesNotExist": "Den ønskede containerudgivelse findes ikke.",
+        "ErrorContainerTooLarge": "Containeren ville blive for stor til at kunne genereres. Kontrollér, om variabler henviser til andre variabler mange gange, enten direkte eller via hinanden.",
         "ErrorContainerTriggerDoesNotExist": "Den ønskede containerudløser findes ikke.",
         "ErrorContainerVersionDoesNotExist": "Den ønskede containerversion findes ikke.",
         "ErrorContainerVersionImportIncomplete": "Containeren kan ikke importeres. Den angivne containerversion er ufuldstændig. Sørg for, at den indeholder oplysninger om kontekst, tags, udløsere og variabler.",
