@@ -123,6 +123,7 @@
         "ClickNodeNameVariableName": "Klick-Knotenname",
         "ClickTextVariableDescription": "Der Wert des Textinhalts eines Elements, wenn ein Klick-Trigger ausgelöst wurde.",
         "ClickTextVariableName": "Klick-Text",
+        "CodeEditorGo": "Los",
         "ComparisonContains": "enthält",
         "ComparisonEndsWith": "endet auf",
         "ComparisonEquals": "entspricht",
