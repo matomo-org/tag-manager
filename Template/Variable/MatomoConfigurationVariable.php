@@ -199,7 +199,10 @@ class MatomoConfigurationVariable extends BaseVariable
             }),
             $this->makeSetting('requireConsentForRestrictedData', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataTitle');
-                $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataHelp');
+                $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataHelp', [
+                    Piwik::translate('TagManager_MatomoConfigurationMatomoRequireCookieConsentTitle'),
+                    Piwik::translate('TagManager_MatomoConfigurationMatomoDisableCookiesTitle'),
+                ]);
                 $field->condition = '!requireConsent';
             }),
             $this->makeSetting('customCookieTimeOutEnable', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {

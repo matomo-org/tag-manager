@@ -38,6 +38,22 @@ class MatomoConfigurationVariableTest extends IntegrationTestCase
         ], $this->getConsentAndCookieConditions());
     }
 
+    public function testGetParametersNamesTheCookieOptionsInTheExemptionOptionDescription()
+    {
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
+
+        $description = '';
+        foreach (StaticContainer::get(MatomoConfigurationVariable::class)->getParameters() as $parameter) {
+            if ($parameter->getName() === 'requireConsentForRestrictedData') {
+                $description = (string) $parameter->configureField()->description;
+            }
+        }
+
+        $this->assertStringContainsString('also select Require cookie consent if', $description);
+        $this->assertStringContainsString('or with Disable cookies, call setConsentGiven', $description);
+        $this->assertStringNotContainsString('%', $description);
+    }
+
     public function testGetParametersLeavesTheExemptionOptionOutWhileTheFeatureFlagIsOff()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
