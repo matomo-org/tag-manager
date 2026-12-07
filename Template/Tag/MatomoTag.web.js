@@ -165,11 +165,7 @@
                     }
 
                     if (matomoConfig.requireConsentForRestrictedData) {
-                        // An older tracker has no such call and cannot report the consent. It
-                        // keeps measuring every visitor under the policy, which is what the site
-                        // did before it selected this option, so nothing is put in its place.
-                        // Withholding cookies instead would take away the recognition across page
-                        // views the exemption allows, which is the opposite of what is asked for.
+                        // An older tracker without this call keeps measuring as the site did before selecting the option.
                         if (typeof tracker.requireConsentForRestrictedData === 'function') {
                             tracker.requireConsentForRestrictedData();
                         }

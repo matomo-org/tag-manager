@@ -3073,7 +3073,7 @@
         });
 
         test("Matomo TagManager Template MatomoTag consent-exemption option", function() {
-            expect(5);
+            expect(6);
             var consentAndCookieCalls = ['requireConsent', 'requireCookieConsent', 'disableCookies', 'requireConsentForRestrictedData'];
             var configCount = 0;
 
@@ -3121,7 +3121,8 @@
             deepEqual(setUpTracker({requireConsentForRestrictedData: true}, true), ['requireConsentForRestrictedData'], 'asks the tracker to wait for consent before collecting restricted data, and leaves its cookies alone');
             deepEqual(setUpTracker({requireConsentForRestrictedData: true}, false), [], 'puts nothing in place of the call on a tracker without it, so its cookies are not withheld');
             deepEqual(setUpTracker({requireConsentForRestrictedData: true, requireCookieConsent: true}, true), ['requireCookieConsent', 'requireConsentForRestrictedData'], 'also asks for cookie consent when that option is selected');
-            deepEqual(setUpTracker({requireConsentForRestrictedData: true, disableCookies: true}, true), ['requireConsentForRestrictedData', 'disableCookies'], 'also disables cookies when that option is selected');
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true, requireCookieConsent: true}, false), ['requireCookieConsent'], 'still asks for cookie consent on a tracker without the call');
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true, disableCookies: true}, true).sort(), ['disableCookies', 'requireConsentForRestrictedData'], 'also disables cookies when that option is selected');
             deepEqual(setUpTracker({}, true), [], 'calls nothing about consent or cookies when no option is selected');
         });
 
