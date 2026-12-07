@@ -22,59 +22,42 @@ use Piwik\Plugins\TagManager\tests\Framework\TestCase\IntegrationTestCase;
  */
 class MatomoConfigurationVariableTest extends IntegrationTestCase
 {
-    public function setUp(): void
-    {
-        parent::setUp();
-
-        // the consent-exemption option is only offered while the feature flag is on
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
-    }
-
     /**
-     * Measuring under a compliance exemption says nothing about cookies. An exemption that
-     * measures a visitor without consent ordinarily covers the cookies measurement uses, and a
-     * site whose exemption does not asks for cookie consent as well, so the options are offered
-     * together rather than each hiding the other.
+     * The cookie options are offered alongside the consent-exemption option, while
+     * requireConsent and the exemption option still hide each other.
      */
     public function testGetParametersOffersTheCookieOptionsAlongsideTheExemptionOption()
     {
-        $conditions = $this->getParameterConditions();
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
 
-        $this->assertSame('!requireConsent', $conditions['requireConsentForRestrictedData']);
-
-        $this->assertStringNotContainsString(
-            'requireConsentForRestrictedData',
-            $conditions['requireCookieConsent'],
-            'asking for cookie consent is hidden once the exemption option is selected'
-        );
-        $this->assertStringNotContainsString(
-            'requireConsentForRestrictedData',
-            $conditions['disableCookies'],
-            'tracking without cookies is hidden once the exemption option is selected'
-        );
+        $this->assertSame([
+            'disableCookies' => '!requireConsent && !requireCookieConsent',
+            'requireConsent' => '!requireCookieConsent && !disableCookies && !requireConsentForRestrictedData',
+            'requireCookieConsent' => '!requireConsent && !disableCookies',
+            'requireConsentForRestrictedData' => '!requireConsent',
+        ], $this->getConsentAndCookieConditions());
     }
 
-    /**
-     * requireConsent() withholds every request until consent is given, which contradicts
-     * measuring every visitor from the first page view, so those two do still hide each other.
-     */
-    public function testGetParametersKeepsRequireConsentAndTheExemptionOptionApart()
+    public function testGetParametersLeavesTheExemptionOptionOutWhileTheFeatureFlagIsOff()
     {
-        $conditions = $this->getParameterConditions();
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
 
-        $this->assertStringContainsString(
-            '!requireConsentForRestrictedData',
-            $conditions['requireConsent'],
-            'requireConsent is offered alongside the exemption option it contradicts'
-        );
+        $this->assertSame([
+            'disableCookies' => '!requireConsent && !requireCookieConsent',
+            'requireConsent' => '!requireCookieConsent && !disableCookies',
+            'requireCookieConsent' => '!requireConsent && !disableCookies',
+        ], $this->getConsentAndCookieConditions());
     }
 
-    private function getParameterConditions(): array
+    private function getConsentAndCookieConditions(): array
     {
+        $names = ['disableCookies', 'requireConsent', 'requireCookieConsent', 'requireConsentForRestrictedData'];
         $conditions = [];
 
         foreach (StaticContainer::get(MatomoConfigurationVariable::class)->getParameters() as $parameter) {
-            $conditions[$parameter->getName()] = (string) $parameter->configureField()->condition;
+            if (in_array($parameter->getName(), $names, true)) {
+                $conditions[$parameter->getName()] = (string) $parameter->configureField()->condition;
+            }
         }
 
         return $conditions;

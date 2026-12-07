@@ -3072,5 +3072,58 @@
 
         });
 
+        test("Matomo TagManager Template MatomoTag consent-exemption option", function() {
+            expect(5);
+            var consentAndCookieCalls = ['requireConsent', 'requireCookieConsent', 'disableCookies', 'requireConsentForRestrictedData'];
+            var configCount = 0;
+
+            // The calls a tracker set up from this configuration receives. Without
+            // hasExemptionCall, the tracker is one from before requireConsentForRestrictedData().
+            function setUpTracker(config, hasExemptionCall) {
+                var calls = [];
+                var tracker = {getUserId: function () { return ''; }};
+                var names = consentAndCookieCalls.concat(['setSiteId', 'setTrackerUrl']);
+                var i;
+                for (i = 0; i < names.length; i++) {
+                    (function (name) {
+                        tracker[name] = function () { calls.push(name); };
+                    })(names[i]);
+                }
+                if (!hasExemptionCall) {
+                    delete tracker.requireConsentForRestrictedData;
+                }
+
+                config.idSite = 1;
+                config.matomoUrl = 'https://matomo.example/';
+                config.trackingEndpoint = 'matomo.php';
+
+                var getTracker = window.Piwik.getTracker;
+                window.Piwik.getTracker = function () { return tracker; };
+                try {
+                    configCount++;
+                    fireTemplateTag('MatomoTag', {matomoConfig: {
+                        name: 'consentExemptionConfig' + configCount,
+                        get: function () { return config; }
+                    }});
+                } finally {
+                    window.Piwik.getTracker = getTracker;
+                }
+
+                var result = [];
+                for (i = 0; i < calls.length; i++) {
+                    if (consentAndCookieCalls.indexOf(calls[i]) !== -1) {
+                        result.push(calls[i]);
+                    }
+                }
+                return result;
+            }
+
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true}, true), ['requireConsentForRestrictedData'], 'asks the tracker to wait for consent before collecting restricted data, and leaves its cookies alone');
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true}, false), [], 'puts nothing in place of the call on a tracker without it, so its cookies are not withheld');
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true, requireCookieConsent: true}, true), ['requireCookieConsent', 'requireConsentForRestrictedData'], 'also asks for cookie consent when that option is selected');
+            deepEqual(setUpTracker({requireConsentForRestrictedData: true, disableCookies: true}, true), ['requireConsentForRestrictedData', 'disableCookies'], 'also disables cookies when that option is selected');
+            deepEqual(setUpTracker({}, true), [], 'calls nothing about consent or cookies when no option is selected');
+        });
+
     })();
 </script>
