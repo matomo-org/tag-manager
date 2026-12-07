@@ -123,6 +123,7 @@
         "ClickNodeNameVariableName": "Kliknodenavn",
         "ClickTextVariableDescription": "Værdien af tekstindholdet i et element, da en klikudløser blev udløst.",
         "ClickTextVariableName": "Kliktekst",
+        "CodeEditorGo": "Start",
         "ComparisonContains": "indeholder",
         "ComparisonEndsWith": "slutter med",
         "ComparisonEquals": "er lig med",
