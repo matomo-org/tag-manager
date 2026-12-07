@@ -75,6 +75,7 @@
         "ClickNodeNameVariableName": "Имя узла (node) клика",
         "ClickTextVariableDescription": "Значение текстового содержимого элемента при срабатывании триггера клика.",
         "ClickTextVariableName": "Текст клика",
+        "CodeEditorGo": "Вперед",
         "ComparisonContains": "содержит",
         "ComparisonEndsWith": "оканчивается на",
         "ComparisonEquals": "равно",
