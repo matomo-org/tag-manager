@@ -87,6 +87,7 @@
         "ClickNodeNameVariableName": "Klik egindako nodoaren izena",
         "ClickTextVariableDescription": "Klik abiarazle bat abiaraztean elementu batek duen testu-edukiaren balioa.",
         "ClickTextVariableName": "Klik egindako testua",
+        "CodeEditorGo": "Aurrera",
         "ComparisonContains": "dauka",
         "ComparisonEndsWith": "honekin amaitzen da",
         "ComparisonEquals": "berdin",

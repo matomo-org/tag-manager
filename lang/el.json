@@ -123,6 +123,7 @@
         "ClickNodeNameVariableName": "Όνομα Κόμβου Κλικ",
         "ClickTextVariableDescription": "Η τιμή του περιεχομένου κειμένου ενός στοιχείου κατά την εκτέλεση του εναύσματος του κλικ.",
         "ClickTextVariableName": "Κείμενο Κλικ",
+        "CodeEditorGo": "Μετάβαση",
         "ComparisonContains": "περιέχει",
         "ComparisonEndsWith": "τελειώνει σε",
         "ComparisonEquals": "είναι ίσο με",
