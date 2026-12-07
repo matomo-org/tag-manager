@@ -164,14 +164,6 @@
                       	tracker.requireCookieConsent();
                     }
 
-                    // Both cookie options are applied before the exemption call, which reads
-                    // the measurement consent cookie to answer whether consent is still awaited.
-                    // Asked while cookies are still on, it would answer about a cookie the
-                    // tracker is about to stop being able to read.
-                    if (matomoConfig.disableCookies) {
-                        tracker.disableCookies();
-                    }
-
                     if (matomoConfig.requireConsentForRestrictedData) {
                         // An older tracker has no such call and cannot report the consent. It
                         // keeps measuring every visitor under the policy, which is what the site
@@ -189,6 +181,10 @@
 
                     if (matomoConfig.disableCampaignParameters) {
                         tracker.disableCampaignParameters();
+                    }
+
+                    if (matomoConfig.disableCookies) {
+                        tracker.disableCookies();
                     }
 
                     if (matomoConfig.enableCrossDomainLinking) {

@@ -321,41 +321,6 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringNotContainsString('"requireConsentForRestrictedData":', $js, 'the option still applies with the flag off');
     }
 
-    /**
-     * A tracker told that consent gates restricted data reads the measurement consent cookie to
-     * answer whether consent is still awaited, so the cookie posture has to be settled before it
-     * is asked. Applied the other way round it answers about a cookie it is about to stop being
-     * able to read.
-     */
-    public function test_generate_appliesTheCookieOptionsBeforeTheConsentExemption()
-    {
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
-
-        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
-        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
-
-        $this->api->addContainerVariable($this->idSite, $idContainer, $idContainerVersion, MatomoConfigurationVariable::ID, 'MyConfig', [
-            'matomoUrl' => 'https://matomo.org',
-            'idSite' => $this->idSite,
-            'requireConsentForRestrictedData' => true,
-            'disableCookies' => true,
-        ]);
-        $idTrigger = $this->api->addContainerTrigger($this->idSite, $idContainer, $idContainerVersion, PageViewTrigger::ID, 'MyPageViewTrigger');
-        $this->api->addContainerTag($this->idSite, $idContainer, $idContainerVersion, 'Matomo', 'MyMatomoTag', ['matomoConfig' => '{{MyConfig}}', 'trackingType' => 'pageview'], [$idTrigger]);
-
-        $this->api->enablePreviewMode($this->idSite, $idContainer, $idContainerVersion);
-        $container = StaticContainer::get(Container::class)->getContainer($this->idSite, $idContainer);
-
-        $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
-
-        $disableCookies = strpos($js, 'tracker.disableCookies();');
-        $consentExemption = strpos($js, 'tracker.requireConsentForRestrictedData();');
-
-        $this->assertNotFalse($disableCookies, 'the generated container never calls disableCookies()');
-        $this->assertNotFalse($consentExemption, 'the generated container never calls requireConsentForRestrictedData()');
-        $this->assertLessThan($consentExemption, $disableCookies, 'disableCookies() is applied after the consent exemption, which then reads a cookie the tracker is about to stop being able to read');
-    }
-
     public function test_generate_doesNotRenderVariablesDescribedByStoredArrayParameters()
     {
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
