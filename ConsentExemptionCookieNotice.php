@@ -11,6 +11,7 @@ namespace Piwik\Plugins\TagManager;
 
 use Piwik\Date;
 use Piwik\Option;
+use Piwik\Plugins\TagManager\Dao\ContainerReleaseDao;
 use Piwik\Plugins\TagManager\Dao\VariablesDao;
 use Piwik\Plugins\TagManager\Model\Environment;
 use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
@@ -32,14 +33,49 @@ class ConsentExemptionCookieNotice
      */
     private $variablesDao;
 
-    public function __construct(VariablesDao $variablesDao)
+    /**
+     * @var ContainerReleaseDao
+     */
+    private $releasesDao;
+
+    public function __construct(VariablesDao $variablesDao, ContainerReleaseDao $releasesDao)
     {
         $this->variablesDao = $variablesDao;
+        $this->releasesDao = $releasesDao;
     }
 
     public function recordUpdate(): void
     {
         Option::set(self::OPTION_UPDATED_AT, Date::now()->getDatetime());
+        $this->forgetUpdateOnceNothingIsLeftToReview();
+    }
+
+    /**
+     * Removes the recorded update once no published version needs reviewing any more, so that an
+     * instance with nothing to review, which is most of them, never looks for one again.
+     */
+    public function forgetUpdateOnceNothingIsLeftToReview(): void
+    {
+        $updatedAt = Option::get(self::OPTION_UPDATED_AT);
+        if (empty($updatedAt)) {
+            return;
+        }
+
+        $releasesBySite = [];
+        foreach ($this->releasesDao->getAllReleases() as $release) {
+            if ($release['status'] === ContainerReleaseDao::STATUS_ACTIVE) {
+                $releasesBySite[(int) $release['idsite']][] = $release;
+            }
+        }
+
+        foreach ($releasesBySite as $idSite => $releases) {
+            // the feature flag is not checked: it may be turned on again while these versions are live
+            if (!empty($this->findVariablesToReview($idSite, $releases, $updatedAt))) {
+                return;
+            }
+        }
+
+        Option::delete(self::OPTION_UPDATED_AT);
     }
 
     /**
@@ -55,6 +91,15 @@ class ConsentExemptionCookieNotice
             return [];
         }
 
+        return $this->findVariablesToReview($idSite, $releases, $updatedAt);
+    }
+
+    /**
+     * @param array<int, array{environment: string, release_date: string, idcontainerversion: int|string}> $releases
+     * @return string[]
+     */
+    private function findVariablesToReview(int $idSite, array $releases, string $updatedAt): array
+    {
         $idContainerVersions = [];
         foreach ($releases as $release) {
             if ($release['environment'] !== Environment::ENVIRONMENT_PREVIEW && $release['release_date'] < $updatedAt) {

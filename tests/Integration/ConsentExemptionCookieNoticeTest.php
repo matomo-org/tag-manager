@@ -167,8 +167,19 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $this->assertSame([], $this->getVariablesToReview(self::BEFORE_UPDATE));
     }
 
-    public function test_recordUpdate_storesTheCurrentTime()
+    public function test_listsAVariableStillLiveInAnotherEnvironment()
     {
+        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+
+        $this->assertSame(['Matomo config'], $this->notice->getVariablesToReview($this->idSite, [
+            ['environment' => Environment::ENVIRONMENT_LIVE, 'release_date' => self::AFTER_UPDATE, 'idcontainerversion' => self::ID_CONTAINER_VERSION + 1],
+            $this->release('staging', self::BEFORE_UPDATE),
+        ]));
+    }
+
+    public function test_recordUpdate_storesTheCurrentTimeWhileAVersionNeedsReviewing()
+    {
+        $this->addLiveContainerWithTheOption();
         Option::delete(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
         $before = Date::now()->getDatetime();
 
@@ -177,6 +188,36 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $updatedAt = Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
         $this->assertGreaterThanOrEqual($before, $updatedAt);
         $this->assertLessThanOrEqual(Date::now()->getDatetime(), $updatedAt);
+    }
+
+    public function test_recordUpdate_storesNothingWhenNoVersionNeedsReviewing()
+    {
+        Option::delete(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
+
+        $this->notice->recordUpdate();
+
+        $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+    }
+
+    public function test_forgetUpdate_removesItOnceEveryVersionWasPublishedAgain()
+    {
+        $idContainer = $this->addLiveContainerWithTheOption();
+        $idContainerVersion = (int) API::getInstance()->getContainer($this->idSite, $idContainer)['draft']['idcontainerversion'];
+        StaticContainer::get(ContainerReleaseDao::class)->releaseVersion($this->idSite, $idContainer, $idContainerVersion, Environment::ENVIRONMENT_LIVE, 'superUserLogin', self::AFTER_UPDATE);
+
+        $this->notice->forgetUpdateOnceNothingIsLeftToReview();
+
+        $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+    }
+
+    public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing_evenWithTheFeatureFlagOff()
+    {
+        $this->addLiveContainerWithTheOption();
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
+
+        $this->notice->forgetUpdateOnceNothingIsLeftToReview();
+
+        $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
     public function test_containerPage_showsTheNoticeNamingTheVariable()

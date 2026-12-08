@@ -9,6 +9,7 @@
 
 namespace Piwik\Plugins\TagManager;
 
+use Piwik\Container\StaticContainer;
 use Piwik\Plugin;
 use Piwik\Plugins\TagManager\Dao\ContainersDao;
 use Piwik\Site;
@@ -30,6 +31,12 @@ class Tasks extends \Piwik\Plugin\Tasks
     {
         $this->hourly('regenerateReleasedContainers');
         $this->daily('deleteContainersForNonExistingSite');
+        $this->daily('forgetConsentExemptionCookiesUpdate');
+    }
+
+    public function forgetConsentExemptionCookiesUpdate()
+    {
+        StaticContainer::get(ConsentExemptionCookieNotice::class)->forgetUpdateOnceNothingIsLeftToReview();
     }
 
     public function regenerateReleasedContainers()
