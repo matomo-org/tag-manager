@@ -234,6 +234,8 @@
         "ConfigureWhenTagDoes": "Configure when the tag should do this",
         "ConfigureX": "Configure %s",
         "ConfirmImportContainerVersion": "Are you sure you want to import this data? The current working draft will be overwritten with this imported version.",
+        "ConsentExemptionCookiesNotice": "The option \"%1$s\" no longer turns cookies off. The published version of this container selects it in %2$s without \"%3$s\" or \"%4$s\", so it now sets cookies for visitors who have not given consent. If your consent exemption does not cover cookies, select one of these two options in that variable and publish a new version. Publishing a new version also hides this message.",
+        "ConsentExemptionCookiesNoticeTitle": "This container now sets cookies before consent",
         "ConstantVariableDescription": "The variable is set to a fixed value.",
         "ConstantVariableName": "Constant",
         "Container": "Container",
