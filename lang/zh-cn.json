@@ -818,7 +818,6 @@
         "MatomoConfigurationMatomoRequestMethodInlineHelp": "要使用 POST 请求方法，需要满足以下条件之一：1）Matomo 主机与被跟踪网站的主机相同（Matomo 安装在与被跟踪网站相同的域中）；或 2）如果 Matomo 未安装在与您的网站相同的主机上，则需要按照此 %1$sFAQ%2$s 中的说明启用 CORS（跨域请求）。请注意，当 Matomo 使用 sendBeacon() 发送跟踪请求时（默认启用），它将通过 POST 发送数据。如果您希望 Matomo 从不发送 POST 请求，可以使用此方法强制使用 GET，这将自动禁用 sendBeacon。%3$s",
         "MatomoConfigurationMatomoRequestMethodTitle": "请求方法",
         "MatomoConfigurationMatomoRequireConsentDescription": "仅在用户同意跟踪时进行跟踪。在同意界面中，当用户表示同意时，您需要调用 \"window._paq=window._paq||[];window._paq.push(['rememberConsentGiven']);\"。",
-        "MatomoConfigurationMatomoRequireConsentForRestrictedDataDescription": "适用于在合规豁免下进行衡量的网站。不使用 Cookie 对每位访客进行衡量，而强制执行的合规策略所限制的数据（广告活动参数、详细来源信息和用户 ID）仅为已同意的访客收集。在同意界面中，您需要在用户同意时调用 \"window._paq=window._paq||[];window._paq.push(['rememberConsentGiven']);\"。需要为该网站启用混合跟踪。",
         "MatomoConfigurationMatomoRequireConsentForRestrictedDataTitle": "对受合规策略限制的数据要求获取同意",
         "MatomoConfigurationMatomoRequireConsentTitle": "需要跟踪同意",
         "MatomoConfigurationMatomoRequireCookieConsentDescription": "仅在用户同意使用 Cookie 时使用 Cookie，否则在不使用 Cookie 的情况下跟踪用户。在同意界面中，当用户同意使用 Cookie 时，您需要调用 \"window._paq=window._paq||[];window._paq.push(['rememberCookieConsentGiven']);\"。",
