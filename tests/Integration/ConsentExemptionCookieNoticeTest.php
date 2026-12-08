@@ -210,6 +210,16 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
+    public function test_forgetUpdate_ignoresADeletedContainer()
+    {
+        $idContainer = $this->addLiveContainerWithTheOption();
+        API::getInstance()->deleteContainer($this->idSite, $idContainer);
+
+        $this->notice->forgetUpdateOnceNothingIsLeftToReview();
+
+        $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+    }
+
     public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing_evenWithTheFeatureFlagOff()
     {
         $this->addLiveContainerWithTheOption();

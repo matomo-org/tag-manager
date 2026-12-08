@@ -61,14 +61,10 @@ class ConsentExemptionCookieNotice
             return;
         }
 
-        $releasesBySite = [];
-        foreach ($this->releasesDao->getAllReleases() as $release) {
-            if ($release['status'] === ContainerReleaseDao::STATUS_ACTIVE) {
-                $releasesBySite[(int) $release['idsite']][] = $release;
-            }
-        }
-
-        foreach ($releasesBySite as $idSite => $releases) {
+        // only the containers still in use: deleting a container leaves its releases active
+        foreach ($this->releasesDao->getAllReleasedContainers() as $container) {
+            $idSite = (int) $container['idsite'];
+            $releases = $this->releasesDao->getReleasesOfContainer($idSite, $container['idcontainer']);
             // the feature flag is not checked: it may be turned on again while these versions are live
             if (!empty($this->findVariablesToReview($idSite, $releases, $updatedAt))) {
                 return;
