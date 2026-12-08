@@ -50,7 +50,8 @@ class ConsentExemptionCookieNotice
     public function getVariablesToReview(int $idSite, array $releases): array
     {
         $updatedAt = Option::get(self::OPTION_UPDATED_AT);
-        if (empty($updatedAt)) {
+        if (empty($updatedAt) || !MatomoConfigurationVariable::isHybridTrackingAvailable()) {
+            // With the feature flag off, the container leaves the option out, so nothing changed.
             return [];
         }
 

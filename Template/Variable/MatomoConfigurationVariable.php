@@ -70,18 +70,7 @@ class MatomoConfigurationVariable extends BaseVariable
             };
         });
 
-        // Hybrid tracking can only be switched on in Matomo while its feature flag is on, so the
-        // option that asks for it in a container is hidden with it. The flag is named as a string
-        // because Matomo versions before it do not have its class.
-        try {
-            $hybridTracking = StaticContainer::get(FeatureFlagManager::class)
-                ->isFeatureActive('Piwik\Plugins\PrivacyManager\FeatureFlags\HybridTracking');
-        } catch (\Exception $e) {
-            // The container is also rebuilt on CoreUpdater.update.end, and a Matomo being
-            // updated from before feature flags existed has no container configuration that
-            // answers for them.
-            $hybridTracking = false;
-        }
+        $hybridTracking = self::isHybridTrackingAvailable();
         // requireConsent() withholds every request until consent is given and so contradicts
         // hybrid tracking, which measures from the first page view; each hides the other. The
         // cookie options do not contradict it: hybrid tracking leaves a site's cookies as they
@@ -732,6 +721,24 @@ class MatomoConfigurationVariable extends BaseVariable
         }
 
         return $this->insertPluginParameters($pluginParameters, $parameters, $insertAfter = 'enableLinkTracking');
+    }
+
+    /**
+     * Hybrid tracking can only be switched on in Matomo while its feature flag is on, so the
+     * option that asks for it in a container is hidden, and left out of the container, with it.
+     */
+    public static function isHybridTrackingAvailable(): bool
+    {
+        // The flag is named as a string because Matomo versions before it do not have its class.
+        try {
+            return StaticContainer::get(FeatureFlagManager::class)
+                ->isFeatureActive('Piwik\Plugins\PrivacyManager\FeatureFlags\HybridTracking');
+        } catch (\Exception $e) {
+            // The container is also rebuilt on CoreUpdater.update.end, and a Matomo being
+            // updated from before feature flags existed has no container configuration that
+            // answers for them.
+            return false;
+        }
     }
 
     private function insertPluginParameters($pluginParameters, $parameters, $insertAfter)
