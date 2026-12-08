@@ -518,7 +518,7 @@
         "ExportX": "Ekspor %s",
         "FacebookPixelTagHelp": "Tag ini memungkinkan Anda untuk melacak tampilan halaman situs web di akun Facebook Ads Anda. Untuk mendapatkan ID Pixel silahkan login ke akun Facebook Ads Anda.",
         "FacebookPixelTagMetaDescription": "Menambahkan Meta Pixel ke situs web Anda agar Anda dapat melacak tampilan halaman untuk kampanye iklan Facebook dan Instagram Anda.",
-        "FacebookPixelTagName": "Facebook Pixel",
+        "FacebookPixelTagName": "Meta Ads: Pixel (Facebook &amp; Instagram)",
         "FacebookPixelTagPixelIdPlaceholder": "mis. 123456789012345",
         "FacebookPixelTagPixelIdTitle": "ID Pixel",
         "Filter": "Saring",
