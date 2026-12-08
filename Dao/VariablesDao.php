@@ -9,6 +9,7 @@
 
 namespace Piwik\Plugins\TagManager\Dao;
 
+use Piwik\Common;
 use Piwik\Db;
 use Piwik\DbHelper;
 use Piwik\Piwik;
@@ -128,6 +129,86 @@ class VariablesDao extends BaseDao implements TagManagerDao
         $variables = Db::fetchAll("SELECT * FROM $table WHERE status = ? AND idsite = ? and idcontainerversion = ? ORDER BY created_date ASC", $bind);
 
         return $this->enrichVariables($variables);
+    }
+
+    /**
+     * Variables of a type whose stored parameters set a boolean parameter to true, saved before a date
+     * in a container: those of the versions released outside an environment and created before the
+     * date, and those of the draft last saved before it.
+     *
+     * @return array<int, array<string, mixed>> In the order the variables were created. A variable is
+     *         listed once per release of its version.
+     */
+    public function getContainerVariablesSavedBefore(int $idSite, string $idContainer, string $type, string $trueParameter, string $savedBefore, string $excludedEnvironment): array
+    {
+        $versionsTable = Common::prefixTable('tagmanager_container_version');
+        $columns = 'v.idvariable, v.idsite, v.idcontainerversion, v.name, v.parameters, v.created_date';
+        $variableFilter = 'v.status = ? AND v.type = ? AND v.parameters LIKE ?';
+        $variableBind = [self::STATUS_ACTIVE, $type, $this->getTrueParameterPattern($trueParameter)];
+
+        $sql = sprintf(
+            '(SELECT %1$s FROM %2$s r
+               INNER JOIN %3$s cv ON cv.idsite = r.idsite AND cv.idcontainerversion = r.idcontainerversion
+               INNER JOIN %4$s v ON v.idsite = r.idsite AND v.idcontainerversion = r.idcontainerversion
+              WHERE r.idsite = ? AND r.idcontainer = ? AND r.status = ? AND r.environment <> ?
+                AND cv.status = ? AND cv.revision > 0 AND cv.created_date < ? AND %5$s)
+             UNION ALL
+             (SELECT %1$s FROM %3$s cv
+               INNER JOIN %4$s v ON v.idsite = cv.idsite AND v.idcontainerversion = cv.idcontainerversion
+              WHERE cv.idsite = ? AND cv.idcontainer = ? AND cv.status = ? AND cv.revision = 0
+                AND v.updated_date < ? AND %5$s)
+             ORDER BY created_date ASC',
+            $columns,
+            Common::prefixTable('tagmanager_container_release'),
+            $versionsTable,
+            $this->tablePrefixed,
+            $variableFilter
+        );
+        $bind = array_merge(
+            [$idSite, $idContainer, self::STATUS_ACTIVE, $excludedEnvironment, self::STATUS_ACTIVE, $savedBefore],
+            $variableBind,
+            [$idSite, $idContainer, self::STATUS_ACTIVE, $savedBefore],
+            $variableBind
+        );
+
+        return $this->enrichVariables(Db::fetchAll($sql, $bind));
+    }
+
+    /**
+     * Variables of a type whose stored parameters set a boolean parameter to true, saved before a date
+     * in any container still in use: in a version created before the date, or in a draft last saved
+     * before it. Read in batches, by increasing id.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getVariablesSavedBefore(string $type, string $trueParameter, string $savedBefore, int $afterIdVariable, int $limit): array
+    {
+        $sql = sprintf(
+            'SELECT v.idvariable, v.idsite, v.idcontainerversion, v.name, v.parameters FROM %s cv
+             INNER JOIN %s c ON c.idsite = cv.idsite AND c.idcontainer = cv.idcontainer
+             INNER JOIN %s v ON v.idsite = cv.idsite AND v.idcontainerversion = cv.idcontainerversion
+             WHERE c.status = ? AND cv.status = ?
+               AND ((cv.revision > 0 AND cv.created_date < ?) OR (cv.revision = 0 AND v.updated_date < ?))
+               AND v.status = ? AND v.type = ? AND v.parameters LIKE ? AND v.idvariable > ?
+             ORDER BY v.idvariable ASC
+             LIMIT %d',
+            Common::prefixTable('tagmanager_container_version'),
+            Common::prefixTable('tagmanager_container'),
+            $this->tablePrefixed,
+            $limit
+        );
+        $bind = [
+            self::STATUS_ACTIVE, self::STATUS_ACTIVE, $savedBefore, $savedBefore,
+            self::STATUS_ACTIVE, $type, $this->getTrueParameterPattern($trueParameter), $afterIdVariable,
+        ];
+
+        return $this->enrichVariables(Db::fetchAll($sql, $bind));
+    }
+
+    private function getTrueParameterPattern(string $parameter): string
+    {
+        // parameters are stored with json_encode(), which writes a boolean true without spaces
+        return '%' . json_encode($parameter) . ':true%';
     }
 
     /**
