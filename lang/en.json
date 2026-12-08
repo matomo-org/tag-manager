@@ -106,7 +106,7 @@
         "RaygunTagEnablePulseTitle": "Enable Pulse (Real User Monitoring)",
         "RaygunTagEnablePulseDescription": "Automatically identify front end performance issues causing slow page load speeds. See what your users see in the browser and discover why users had poor quality experiences.",
         "SentryRavenTagDSNTitle": "Sentry.io DSN",
-        "SentryRavenTagDSNDescription": "The DSN (Data Source Name) of your sentry.io project. It should look like 'https://<key>@sentry.io/<project>'",
+        "SentryRavenTagDSNDescription": "The DSN (Data Source Name) of your sentry.io project. It should look like 'https://{key}@sentry.io/{project}'",
         "ShareaholicTagInPageAppTitle": "Shareaholic In-Page App",
         "ShareaholicTagInPageAppDescription": "Here you can optionally add an In-Page App to your website.",
         "ShareaholicTagSiteIdTitle": "Shareaholic Site ID",

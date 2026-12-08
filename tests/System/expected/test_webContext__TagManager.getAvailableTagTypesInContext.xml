@@ -2383,7 +2383,7 @@
 							<placeholder>e.g. https://12345abc@sentry.io/1234567</placeholder>
 						</uiControlAttributes>
 						<availableValues />
-						<description>The DSN (Data Source Name) of your sentry.io project. It should look like 'https://&lt;key&gt;@sentry.io/&lt;project&gt;'</description>
+						<description>The DSN (Data Source Name) of your sentry.io project. It should look like 'https://{key}@sentry.io/{project}'</description>
 						<inlineHelp />
 						<introduction />
 						<condition />
