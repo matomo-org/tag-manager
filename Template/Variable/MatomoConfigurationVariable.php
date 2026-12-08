@@ -188,7 +188,10 @@ class MatomoConfigurationVariable extends BaseVariable
             }),
             $this->makeSetting('requireConsentForRestrictedData', false, FieldConfig::TYPE_BOOL, function (FieldConfig $field) {
                 $field->title = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataTitle');
-                $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataHelp', [
+                $field->description = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataCookiesDescription', [
+                    Piwik::translate('TagManager_MatomoConfigurationMatomoRequireCookieConsentTitle'),
+                ]);
+                $field->inlineHelp = Piwik::translate('TagManager_MatomoConfigurationMatomoRequireConsentForRestrictedDataInlineHelp', [
                     Piwik::translate('TagManager_MatomoConfigurationMatomoRequireCookieConsentTitle'),
                     Piwik::translate('TagManager_MatomoConfigurationMatomoDisableCookiesTitle'),
                 ]);
@@ -726,6 +729,8 @@ class MatomoConfigurationVariable extends BaseVariable
     /**
      * Hybrid tracking can only be switched on in Matomo while its feature flag is on, so the
      * option that asks for it in a container is hidden, and left out of the container, with it.
+     *
+     * @internal
      */
     public static function isHybridTrackingAvailable(): bool
     {

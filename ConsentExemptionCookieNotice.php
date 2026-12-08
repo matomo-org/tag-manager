@@ -18,19 +18,24 @@ use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
 use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
 
 /**
- * Finds the published Matomo Configuration variables that were saved while the consent-exemption
- * option still turned cookies off, and that now set cookies for visitors who have not consented.
+ * Finds the Matomo Configuration variables that were saved while the consent-exemption option still
+ * turned cookies off, and that now set cookies for visitors who have not consented.
  *
  * The form used to hide *Require Cookie Consent* and *Disable Cookies* once the option was
- * selected, so these variables have neither. What counts is when the version was created, not
- * when it was published: a version created after the change was created while this warning was
- * shown on every page of its container, and publishing an older version again changes nothing in it.
+ * selected, so these variables have neither. A variable counts until it has been saved again since:
+ * in a version, until the version is replaced by one created after the change, since publishing an
+ * older version again changes nothing in it; in the draft, until the variable is saved again, which
+ * shows the cookie options next to it.
+ *
+ * Transition code for the 6.1 change: it can be removed in Matomo 7.
  */
 class ConsentExemptionCookieNotice
 {
     public const OPTION_UPDATED_AT = 'TagManager_consentExemptionCookiesUpdatedAt';
 
-    private const OPTION_PARAMETER = 'requireConsentForRestrictedData';
+    private const EXEMPTION_PARAMETER = 'requireConsentForRestrictedData';
+
+    private const CLEANUP_BATCH_SIZE = 100;
 
     private VariablesDao $variablesDao;
 
@@ -64,9 +69,9 @@ class ConsentExemptionCookieNotice
     }
 
     /**
-     * Removes the recorded update once no version that could be published needs reviewing any more,
-     * so that an instance with nothing to review, which is most of them, never looks for one again.
-     * The feature flag is not checked: it may be turned on again while these versions exist.
+     * Removes the recorded update once no saved container needs reviewing any more, so that an
+     * instance with nothing to review never looks for one again. The feature flag is not checked:
+     * it may be turned on again while these variables exist.
      */
     public function forgetUpdateOnceNothingIsLeftToReview(): void
     {
@@ -75,19 +80,29 @@ class ConsentExemptionCookieNotice
             return;
         }
 
-        $variables = $this->variablesDao->getVariablesOfVersionsCreatedBefore(MatomoConfigurationVariable::ID, self::OPTION_PARAMETER, $updatedAt);
-        foreach ($variables as $variable) {
-            if ($this->setsCookiesWithoutConsent($variable)) {
-                return;
+        $afterIdVariable = 0;
+        do {
+            $variables = $this->variablesDao->getVariablesSavedBefore(
+                MatomoConfigurationVariable::ID,
+                self::EXEMPTION_PARAMETER,
+                $updatedAt,
+                $afterIdVariable,
+                self::CLEANUP_BATCH_SIZE
+            );
+            foreach ($variables as $variable) {
+                if ($this->setsCookiesWithoutConsent($variable)) {
+                    return;
+                }
+                $afterIdVariable = $variable['idvariable'];
             }
-        }
+        } while (count($variables) === self::CLEANUP_BATCH_SIZE);
 
         $this->forgetUpdate();
     }
 
     /**
-     * @return string[] Names of the affected variables in the container's published versions, in the
-     *                  order they were created.
+     * @return string[] Names of the affected variables in the container's published versions and
+     *                  draft, in the order they were created.
      */
     public function getVariablesToReview(int $idSite, string $idContainer): array
     {
@@ -97,11 +112,11 @@ class ConsentExemptionCookieNotice
             return [];
         }
 
-        $variables = $this->variablesDao->getReleasedVariablesOfVersionsCreatedBefore(
+        $variables = $this->variablesDao->getContainerVariablesSavedBefore(
             $idSite,
             $idContainer,
             MatomoConfigurationVariable::ID,
-            self::OPTION_PARAMETER,
+            self::EXEMPTION_PARAMETER,
             $updatedAt,
             Environment::ENVIRONMENT_PREVIEW
         );
@@ -123,7 +138,7 @@ class ConsentExemptionCookieNotice
     {
         $parameters = $variable['parameters'];
 
-        return !empty($parameters[self::OPTION_PARAMETER])
+        return !empty($parameters[self::EXEMPTION_PARAMETER])
             && empty($parameters['requireConsent'])
             && empty($parameters['requireCookieConsent'])
             && empty($parameters['disableCookies'])
@@ -135,11 +150,17 @@ class ConsentExemptionCookieNotice
      */
     private function isUsedByAMatomoTag(array $variable): bool
     {
-        $reference = '{{' . $variable['name'] . '}}';
+        // as the container resolves {{...}}: the name is trimmed, and looked up case-insensitively
+        $name = mb_strtolower(trim((string) $variable['name']));
         foreach ($this->getMatomoTags((int) $variable['idsite'], (int) $variable['idcontainerversion']) as $tag) {
             $matomoConfig = $tag['parameters'][MatomoTag::PARAM_MATOMO_CONFIG] ?? '';
-            if (is_string($matomoConfig) && strpos($matomoConfig, $reference) !== false) {
-                return true;
+            if (!is_string($matomoConfig) || !preg_match_all('/{{(.+?)}}/', $matomoConfig, $matches)) {
+                continue;
+            }
+            foreach ($matches[1] as $reference) {
+                if (mb_strtolower(trim($reference)) === $name) {
+                    return true;
+                }
             }
         }
 
@@ -156,7 +177,8 @@ class ConsentExemptionCookieNotice
             $this->matomoTagsByVersion[$key] = array_values(array_filter(
                 $this->tagsDao->getContainerTags($idSite, $idContainerVersion),
                 function (array $tag): bool {
-                    return $tag['type'] === MatomoTag::ID;
+                    // a paused tag is left out of the container, as in BaseContext
+                    return $tag['type'] === MatomoTag::ID && $tag['status'] === TagsDao::STATUS_ACTIVE;
                 }
             ));
         }

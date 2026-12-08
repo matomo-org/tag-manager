@@ -26,7 +26,7 @@ class MatomoConfigurationVariableTest extends IntegrationTestCase
      * The cookie options are offered alongside the consent-exemption option, while
      * requireConsent and the exemption option still hide each other.
      */
-    public function testGetParametersOffersTheCookieOptionsAlongsideTheExemptionOption()
+    public function test_getParameters_offersTheCookieOptionsAlongsideTheExemptionOption()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
 
@@ -38,23 +38,24 @@ class MatomoConfigurationVariableTest extends IntegrationTestCase
         ], $this->getConsentAndCookieConditions());
     }
 
-    public function testGetParametersNamesTheCookieOptionsInTheExemptionOptionDescription()
+    public function test_getParameters_namesTheCookieOptionsInTheExemptionOptionHelp()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
 
-        $description = '';
+        $field = null;
         foreach (StaticContainer::get(MatomoConfigurationVariable::class)->getParameters() as $parameter) {
             if ($parameter->getName() === 'requireConsentForRestrictedData') {
-                $description = (string) $parameter->configureField()->description;
+                $field = $parameter->configureField();
             }
         }
 
-        $this->assertStringContainsString('also select Require cookie consent if', $description);
-        $this->assertStringContainsString('or with Disable cookies, call setConsentGiven', $description);
-        $this->assertStringNotContainsString('%', $description);
+        $this->assertStringContainsString('also select "Require cookie consent" if', (string) $field->description);
+        $this->assertStringContainsString('with "Require cookie consent", call rememberCookieConsentGiven before', (string) $field->inlineHelp);
+        $this->assertStringContainsString('or with "Disable cookies", call setConsentGiven', (string) $field->inlineHelp);
+        $this->assertStringNotContainsString('%', $field->description . $field->inlineHelp);
     }
 
-    public function testGetParametersLeavesTheExemptionOptionOutWhileTheFeatureFlagIsOff()
+    public function test_getParameters_leavesTheExemptionOptionOutWhileTheFeatureFlagIsOff()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
 
