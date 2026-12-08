@@ -15,7 +15,9 @@ use Piwik\Plugins\TagManager\ConsentExemptionCookieNotice;
 
 /**
  * Runs the 6.1.0-b3 update step: records when the consent-exemption option stopped turning
- * cookies off, if a container needs reviewing. Running it again keeps the date first recorded.
+ * cookies off, if a container needs reviewing. Running it again keeps the recorded date while it
+ * exists; once it has been forgotten (nothing left to review), it records the current date, so run
+ * it only as part of the update.
  *
  * @internal
  */
@@ -26,7 +28,7 @@ class RecordConsentExemptionCookiesUpdate extends ConsoleCommand
     protected function configure()
     {
         $this->setName(self::NAME);
-        $this->setDescription('Records when the consent-exemption option stopped turning cookies off, so the container pages warn about the containers to review');
+        $this->setDescription('Records when the consent-exemption option stopped turning cookies off, so the container pages warn about the containers to review. Part of the 6.1.0-b3 update: not meant to be run again later');
     }
 
     protected function doExecute(): int
