@@ -341,7 +341,7 @@ class Controller extends \Piwik\Plugin\Controller
 
         $variablesToReview = $this->accessValidator->hasWriteCapability($this->idSite)
             ? StaticContainer::get(ConsentExemptionCookieNotice::class)
-                ->getVariablesToReview((int) $this->idSite, $variables['container']['releases'])
+                ->getVariablesToReview((int) $this->idSite, (string) $variables['container']['idcontainer'])
             : [];
         if (!empty($variablesToReview)) {
             $notification = new Notification(Piwik::translate('TagManager_ConsentExemptionCookiesNotice', [

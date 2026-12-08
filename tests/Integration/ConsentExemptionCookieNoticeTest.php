@@ -19,9 +19,12 @@ use Piwik\Plugins\TagManager\ConsentExemptionCookieNotice;
 use Piwik\Plugins\TagManager\Context\WebContext;
 use Piwik\Plugins\TagManager\Controller;
 use Piwik\Plugins\TagManager\Dao\ContainerReleaseDao;
+use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
+use Piwik\Plugins\TagManager\Dao\TagsDao;
 use Piwik\Plugins\TagManager\Dao\VariablesDao;
 use Piwik\Plugins\TagManager\Model\Environment;
 use Piwik\Plugins\TagManager\TagManager;
+use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
 use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
 use Piwik\Plugins\TagManager\tests\Framework\Mock\FakeAccessTagManager;
 use Piwik\Plugins\TagManager\tests\Framework\TestCase\IntegrationTestCase;
@@ -39,7 +42,8 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
     private const BEFORE_UPDATE = '2026-12-01 10:00:00';
     private const AFTER_UPDATE = '2026-12-11 10:00:00';
 
-    private const ID_CONTAINER_VERSION = 5;
+    private const VARIABLE = 'Matomo config';
+    private const AFFECTED = ['requireConsentForRestrictedData' => true];
 
     private const NOTICE_ID = 'data-id="TagManager_ConsentExemptionCookies"';
 
@@ -49,14 +53,14 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
     private $idSite;
 
     /**
+     * @var string
+     */
+    private $idContainer;
+
+    /**
      * @var bool
      */
     private $sessionWasEnabled;
-
-    /**
-     * @var VariablesDao
-     */
-    private $variablesDao;
 
     /**
      * @var ConsentExemptionCookieNotice
@@ -72,7 +76,7 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
 
         $this->idSite = Fixture::createWebsite('2014-03-04 05:06:07');
-        $this->variablesDao = StaticContainer::get(VariablesDao::class);
+        $this->idContainer = API::getInstance()->addContainer($this->idSite, WebContext::ID, 'Container');
         $this->notice = StaticContainer::get(ConsentExemptionCookieNotice::class);
         Option::set(ConsentExemptionCookieNotice::OPTION_UPDATED_AT, self::UPDATED_AT);
 
@@ -92,22 +96,36 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         parent::tearDown();
     }
 
-    public function test_listsAVariablePublishedBeforeTheUpdateWithTheOptionAndNoCookieOption()
+    public function test_listsAVariableOfAPublishedVersionCreatedBeforeTheChange()
     {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
 
-        $this->assertSame(['Matomo config'], $this->getVariablesToReview(self::BEFORE_UPDATE));
+        $this->assertSame([self::VARIABLE], $this->getVariablesToReview());
+    }
+
+    public function test_listsAVersionCreatedBeforeTheChangeThatIsPublishedAgainAfterIt()
+    {
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::AFTER_UPDATE]);
+
+        $this->assertSame([self::VARIABLE], $this->getVariablesToReview());
     }
 
     public function test_listsEachAffectedVariableOnce()
     {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'First', ['requireConsentForRestrictedData' => true]);
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Second', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, ['First' => self::AFFECTED, 'Second' => self::AFFECTED], [
+            Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE,
+            'staging' => self::BEFORE_UPDATE,
+        ]);
 
-        $this->assertSame(['First', 'Second'], $this->notice->getVariablesToReview($this->idSite, [
-            $this->release(Environment::ENVIRONMENT_LIVE, self::BEFORE_UPDATE),
-            $this->release('staging', self::BEFORE_UPDATE),
-        ]));
+        $this->assertSame(['First', 'Second'], $this->getVariablesToReview());
+    }
+
+    public function test_listsAVersionStillPublishedInAnotherEnvironment()
+    {
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], ['staging' => self::BEFORE_UPDATE]);
+        $this->addVersion('v2', self::AFTER_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::AFTER_UPDATE]);
+
+        $this->assertSame([self::VARIABLE], $this->getVariablesToReview());
     }
 
     /**
@@ -115,9 +133,9 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
      */
     public function test_ignoresAVariableThatDoesNotSetCookiesWithoutConsent(array $parameters)
     {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', $parameters);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => $parameters], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
 
-        $this->assertSame([], $this->getVariablesToReview(self::BEFORE_UPDATE));
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
     public function getParametersNotSettingCookiesWithoutConsent(): iterable
@@ -128,58 +146,61 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         yield 'with Require Consent' => [['requireConsentForRestrictedData' => true, 'requireConsent' => true]];
     }
 
-    public function test_ignoresAVersionPublishedAfterTheUpdate()
+    public function test_ignoresAVariableNoMatomoTagUses()
     {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE], false);
 
-        $this->assertSame([], $this->getVariablesToReview(self::AFTER_UPDATE));
+        $this->assertSame([], $this->getVariablesToReview());
+    }
+
+    public function test_ignoresAVersionCreatedAfterTheChange()
+    {
+        $this->addVersion('v1', self::AFTER_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::AFTER_UPDATE]);
+
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
     public function test_ignoresThePreviewRelease()
     {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_PREVIEW => self::BEFORE_UPDATE]);
 
-        $this->assertSame([], $this->notice->getVariablesToReview($this->idSite, [
-            $this->release(Environment::ENVIRONMENT_PREVIEW, self::BEFORE_UPDATE),
-        ]));
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
-    public function test_ignoresOtherVariableTypes()
+    public function test_ignoresAVersionThatIsNotPublished()
     {
-        $this->variablesDao->createVariable($this->idSite, self::ID_CONTAINER_VERSION, 'Constant', 'Constant', ['requireConsentForRestrictedData' => true], false, [], self::BEFORE_UPDATE);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], []);
 
-        $this->assertSame([], $this->getVariablesToReview(self::BEFORE_UPDATE));
+        $this->assertSame([], $this->getVariablesToReview());
+    }
+
+    public function test_ignoresOtherContainers()
+    {
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
+        $this->idContainer = API::getInstance()->addContainer($this->idSite, WebContext::ID, 'Other container');
+
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
     public function test_listsNothingWhenTheUpdateDidNotRun()
     {
         Option::delete(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
 
-        $this->assertSame([], $this->getVariablesToReview(self::BEFORE_UPDATE));
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
     public function test_listsNothingWhileTheFeatureFlagIsOff()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
 
-        $this->assertSame([], $this->getVariablesToReview(self::BEFORE_UPDATE));
-    }
-
-    public function test_listsAVariableStillLiveInAnotherEnvironment()
-    {
-        $this->addMatomoConfiguration(self::ID_CONTAINER_VERSION, 'Matomo config', ['requireConsentForRestrictedData' => true]);
-
-        $this->assertSame(['Matomo config'], $this->notice->getVariablesToReview($this->idSite, [
-            ['environment' => Environment::ENVIRONMENT_LIVE, 'release_date' => self::AFTER_UPDATE, 'idcontainerversion' => self::ID_CONTAINER_VERSION + 1],
-            $this->release('staging', self::BEFORE_UPDATE),
-        ]));
+        $this->assertSame([], $this->getVariablesToReview());
     }
 
     public function test_recordUpdate_storesTheCurrentTimeWhileAVersionNeedsReviewing()
     {
-        $this->addLiveContainerWithTheOption();
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
         Option::delete(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
         $before = Date::now()->getDatetime();
 
@@ -188,6 +209,15 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $updatedAt = Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT);
         $this->assertGreaterThanOrEqual($before, $updatedAt);
         $this->assertLessThanOrEqual(Date::now()->getDatetime(), $updatedAt);
+    }
+
+    public function test_recordUpdate_keepsTheDateItFirstRecorded()
+    {
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
+
+        $this->notice->recordUpdate();
+
+        $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
     public function test_recordUpdate_storesNothingWhenNoVersionNeedsReviewing()
@@ -199,11 +229,29 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
-    public function test_forgetUpdate_removesItOnceEveryVersionWasPublishedAgain()
+    public function test_forgetUpdate_keepsItWhileAnOlderVersionCouldBePublishedAgain()
     {
-        $idContainer = $this->addLiveContainerWithTheOption();
-        $idContainerVersion = (int) API::getInstance()->getContainer($this->idSite, $idContainer)['draft']['idcontainerversion'];
-        StaticContainer::get(ContainerReleaseDao::class)->releaseVersion($this->idSite, $idContainer, $idContainerVersion, Environment::ENVIRONMENT_LIVE, 'superUserLogin', self::AFTER_UPDATE);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], []);
+
+        $this->notice->forgetUpdateOnceNothingIsLeftToReview();
+
+        $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+    }
+
+    public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing_evenWithTheFeatureFlagOff()
+    {
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
+
+        $this->notice->forgetUpdateOnceNothingIsLeftToReview();
+
+        $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+    }
+
+    public function test_forgetUpdate_removesItOnceTheOlderVersionsAreDeleted()
+    {
+        $idContainerVersion = $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], []);
+        StaticContainer::get(ContainerVersionsDao::class)->deleteVersion($this->idSite, $idContainerVersion, self::AFTER_UPDATE);
 
         $this->notice->forgetUpdateOnceNothingIsLeftToReview();
 
@@ -212,29 +260,29 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
 
     public function test_forgetUpdate_ignoresADeletedContainer()
     {
-        $idContainer = $this->addLiveContainerWithTheOption();
-        API::getInstance()->deleteContainer($this->idSite, $idContainer);
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
+        API::getInstance()->deleteContainer($this->idSite, $this->idContainer);
 
         $this->notice->forgetUpdateOnceNothingIsLeftToReview();
 
         $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
-    public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing_evenWithTheFeatureFlagOff()
+    public function test_forgetUpdate_ignoresTheDraft()
     {
-        $this->addLiveContainerWithTheOption();
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
+        $idDraftVersion = (int) API::getInstance()->getContainer($this->idSite, $this->idContainer)['draft']['idcontainerversion'];
+        $this->addVariableAndTag($idDraftVersion, self::VARIABLE, self::AFFECTED, true);
 
         $this->notice->forgetUpdateOnceNothingIsLeftToReview();
 
-        $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
+        $this->assertFalse(Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
     public function test_containerPage_showsTheNoticeNamingTheVariable()
     {
-        $idContainer = $this->addLiveContainerWithTheOption();
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
 
-        $html = $this->renderVariablesPage($idContainer);
+        $html = $this->renderVariablesPage();
 
         $this->assertStringContainsString(self::NOTICE_ID, $html);
         $this->assertStringContainsString('selects it in &quot;Matomo config&quot; without', $html);
@@ -242,44 +290,52 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
 
     public function test_containerPage_hidesTheNoticeFromUsersWhoCannotEditTheContainer()
     {
-        $idContainer = $this->addLiveContainerWithTheOption();
+        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
         FakeAccess::clearAccess(false, [], [$this->idSite], 'viewUser');
 
-        $html = $this->renderVariablesPage($idContainer);
+        $html = $this->renderVariablesPage();
 
         $this->assertStringNotContainsString(self::NOTICE_ID, $html);
     }
 
-    private function addLiveContainerWithTheOption(): string
+    /**
+     * @param array<string, array<string, bool>> $variables Parameters by variable name.
+     * @param array<string, string> $releases Release date by environment.
+     */
+    private function addVersion(string $name, string $createdDate, array $variables, array $releases, bool $usedByATag = true): int
     {
-        $idContainer = API::getInstance()->addContainer($this->idSite, WebContext::ID, 'Container');
-        $idContainerVersion = (int) API::getInstance()->getContainer($this->idSite, $idContainer)['draft']['idcontainerversion'];
-        $this->addMatomoConfiguration($idContainerVersion, 'Matomo config', ['requireConsentForRestrictedData' => true]);
-        StaticContainer::get(ContainerReleaseDao::class)->releaseVersion($this->idSite, $idContainer, $idContainerVersion, Environment::ENVIRONMENT_LIVE, 'superUserLogin', self::BEFORE_UPDATE);
+        $idContainerVersion = (int) StaticContainer::get(ContainerVersionsDao::class)->createVersion($this->idSite, $this->idContainer, $name, '', $createdDate);
 
-        return $idContainer;
+        foreach ($variables as $variableName => $parameters) {
+            $this->addVariableAndTag($idContainerVersion, $variableName, $parameters, $usedByATag);
+        }
+
+        foreach ($releases as $environment => $releaseDate) {
+            StaticContainer::get(ContainerReleaseDao::class)->releaseVersion($this->idSite, $this->idContainer, $idContainerVersion, $environment, 'superUserLogin', $releaseDate);
+        }
+
+        return $idContainerVersion;
     }
 
-    private function renderVariablesPage(string $idContainer): string
+    private function addVariableAndTag(int $idContainerVersion, string $variableName, array $parameters, bool $usedByATag): void
     {
-        $_GET = ['idSite' => $this->idSite, 'idContainer' => $idContainer, 'period' => 'day', 'date' => 'yesterday'];
+        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idContainerVersion, MatomoConfigurationVariable::ID, $variableName, $parameters, false, [], self::BEFORE_UPDATE);
+
+        if ($usedByATag) {
+            StaticContainer::get(TagsDao::class)->createTag($this->idSite, $idContainerVersion, MatomoTag::ID, 'Tag ' . $variableName, [MatomoTag::PARAM_MATOMO_CONFIG => '{{' . $variableName . '}}'], [], [], 'unlimited', 0, 999, null, null, self::BEFORE_UPDATE);
+        }
+    }
+
+    private function getVariablesToReview(): array
+    {
+        return $this->notice->getVariablesToReview($this->idSite, $this->idContainer);
+    }
+
+    private function renderVariablesPage(): string
+    {
+        $_GET = ['idSite' => $this->idSite, 'idContainer' => $this->idContainer, 'period' => 'day', 'date' => 'yesterday'];
 
         return StaticContainer::getContainer()->make(Controller::class)->manageVariables();
-    }
-
-    private function addMatomoConfiguration(int $idContainerVersion, string $name, array $parameters): void
-    {
-        $this->variablesDao->createVariable($this->idSite, $idContainerVersion, MatomoConfigurationVariable::ID, $name, $parameters, false, [], self::BEFORE_UPDATE);
-    }
-
-    private function getVariablesToReview(string $releaseDate): array
-    {
-        return $this->notice->getVariablesToReview($this->idSite, [$this->release(Environment::ENVIRONMENT_LIVE, $releaseDate)]);
-    }
-
-    private function release(string $environment, string $releaseDate): array
-    {
-        return ['environment' => $environment, 'release_date' => $releaseDate, 'idcontainerversion' => self::ID_CONTAINER_VERSION];
     }
 
     private function setSessionEnabled(bool $enabled): void

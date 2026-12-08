@@ -11,9 +11,10 @@ namespace Piwik\Plugins\TagManager;
 
 use Piwik\Date;
 use Piwik\Option;
-use Piwik\Plugins\TagManager\Dao\ContainerReleaseDao;
+use Piwik\Plugins\TagManager\Dao\TagsDao;
 use Piwik\Plugins\TagManager\Dao\VariablesDao;
 use Piwik\Plugins\TagManager\Model\Environment;
+use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
 use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
 
 /**
@@ -21,38 +22,51 @@ use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
  * option still turned cookies off, and that now set cookies for visitors who have not consented.
  *
  * The form used to hide *Require Cookie Consent* and *Disable Cookies* once the option was
- * selected, so these variables have neither. A version published after the update was saved with
- * both options in view, so it is left alone whatever it selects.
+ * selected, so these variables have neither. What counts is when the version was created, not
+ * when it was published: a version created after the change was created while this warning was
+ * shown on every page of its container, and publishing an older version again changes nothing in it.
  */
 class ConsentExemptionCookieNotice
 {
     public const OPTION_UPDATED_AT = 'TagManager_consentExemptionCookiesUpdatedAt';
 
-    /**
-     * @var VariablesDao
-     */
-    private $variablesDao;
+    private const OPTION_PARAMETER = 'requireConsentForRestrictedData';
+
+    private VariablesDao $variablesDao;
+
+    private TagsDao $tagsDao;
 
     /**
-     * @var ContainerReleaseDao
+     * The Matomo tags of each version already read, by site and version.
+     *
+     * @var array<string, array<int, array<string, mixed>>>
      */
-    private $releasesDao;
+    private array $matomoTagsByVersion = [];
 
-    public function __construct(VariablesDao $variablesDao, ContainerReleaseDao $releasesDao)
+    public function __construct(VariablesDao $variablesDao, TagsDao $tagsDao)
     {
         $this->variablesDao = $variablesDao;
-        $this->releasesDao = $releasesDao;
+        $this->tagsDao = $tagsDao;
     }
 
     public function recordUpdate(): void
     {
-        Option::set(self::OPTION_UPDATED_AT, Date::now()->getDatetime());
+        // an update run again after being interrupted keeps the date it first recorded
+        if (empty(Option::get(self::OPTION_UPDATED_AT))) {
+            Option::set(self::OPTION_UPDATED_AT, Date::now()->getDatetime());
+        }
         $this->forgetUpdateOnceNothingIsLeftToReview();
     }
 
+    public function forgetUpdate(): void
+    {
+        Option::delete(self::OPTION_UPDATED_AT);
+    }
+
     /**
-     * Removes the recorded update once no published version needs reviewing any more, so that an
-     * instance with nothing to review, which is most of them, never looks for one again.
+     * Removes the recorded update once no version that could be published needs reviewing any more,
+     * so that an instance with nothing to review, which is most of them, never looks for one again.
+     * The feature flag is not checked: it may be turned on again while these versions exist.
      */
     public function forgetUpdateOnceNothingIsLeftToReview(): void
     {
@@ -61,25 +75,21 @@ class ConsentExemptionCookieNotice
             return;
         }
 
-        // only the containers still in use: deleting a container leaves its releases active
-        foreach ($this->releasesDao->getAllReleasedContainers() as $container) {
-            $idSite = (int) $container['idsite'];
-            $releases = $this->releasesDao->getReleasesOfContainer($idSite, $container['idcontainer']);
-            // the feature flag is not checked: it may be turned on again while these versions are live
-            if (!empty($this->findVariablesToReview($idSite, $releases, $updatedAt))) {
+        $variables = $this->variablesDao->getVariablesOfVersionsCreatedBefore(MatomoConfigurationVariable::ID, self::OPTION_PARAMETER, $updatedAt);
+        foreach ($variables as $variable) {
+            if ($this->setsCookiesWithoutConsent($variable)) {
                 return;
             }
         }
 
-        Option::delete(self::OPTION_UPDATED_AT);
+        $this->forgetUpdate();
     }
 
     /**
-     * @param array<int, array{environment: string, release_date: string, idcontainerversion: int|string}> $releases
-     *        The container's releases, as `Model\Container::getContainer()` returns them.
-     * @return string[] Names of the affected variables, in the order they were created.
+     * @return string[] Names of the affected variables in the container's published versions, in the
+     *                  order they were created.
      */
-    public function getVariablesToReview(int $idSite, array $releases): array
+    public function getVariablesToReview(int $idSite, string $idContainer): array
     {
         $updatedAt = Option::get(self::OPTION_UPDATED_AT);
         if (empty($updatedAt) || !MatomoConfigurationVariable::isHybridTrackingAvailable()) {
@@ -87,39 +97,70 @@ class ConsentExemptionCookieNotice
             return [];
         }
 
-        return $this->findVariablesToReview($idSite, $releases, $updatedAt);
-    }
-
-    /**
-     * @param array<int, array{environment: string, release_date: string, idcontainerversion: int|string}> $releases
-     * @return string[]
-     */
-    private function findVariablesToReview(int $idSite, array $releases, string $updatedAt): array
-    {
-        $idContainerVersions = [];
-        foreach ($releases as $release) {
-            if ($release['environment'] !== Environment::ENVIRONMENT_PREVIEW && $release['release_date'] < $updatedAt) {
-                $idContainerVersions[(int) $release['idcontainerversion']] = true;
-            }
-        }
+        $variables = $this->variablesDao->getReleasedVariablesOfVersionsCreatedBefore(
+            $idSite,
+            $idContainer,
+            MatomoConfigurationVariable::ID,
+            self::OPTION_PARAMETER,
+            $updatedAt,
+            Environment::ENVIRONMENT_PREVIEW
+        );
 
         $names = [];
-        foreach (array_keys($idContainerVersions) as $idContainerVersion) {
-            foreach ($this->variablesDao->getContainerVariables($idSite, $idContainerVersion) as $variable) {
-                if ($variable['type'] === MatomoConfigurationVariable::ID && $this->setsCookiesWithoutConsent($variable['parameters'])) {
-                    $names[$variable['name']] = true;
-                }
+        foreach ($variables as $variable) {
+            if ($this->setsCookiesWithoutConsent($variable)) {
+                $names[$variable['name']] = true;
             }
         }
 
         return array_map('strval', array_keys($names));
     }
 
-    private function setsCookiesWithoutConsent(array $parameters): bool
+    /**
+     * @param array<string, mixed> $variable As the variables DAO returns it.
+     */
+    private function setsCookiesWithoutConsent(array $variable): bool
     {
-        return !empty($parameters['requireConsentForRestrictedData'])
+        $parameters = $variable['parameters'];
+
+        return !empty($parameters[self::OPTION_PARAMETER])
             && empty($parameters['requireConsent'])
             && empty($parameters['requireCookieConsent'])
-            && empty($parameters['disableCookies']);
+            && empty($parameters['disableCookies'])
+            && $this->isUsedByAMatomoTag($variable);
+    }
+
+    /**
+     * @param array<string, mixed> $variable
+     */
+    private function isUsedByAMatomoTag(array $variable): bool
+    {
+        $reference = '{{' . $variable['name'] . '}}';
+        foreach ($this->getMatomoTags((int) $variable['idsite'], (int) $variable['idcontainerversion']) as $tag) {
+            $matomoConfig = $tag['parameters'][MatomoTag::PARAM_MATOMO_CONFIG] ?? '';
+            if (is_string($matomoConfig) && strpos($matomoConfig, $reference) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getMatomoTags(int $idSite, int $idContainerVersion): array
+    {
+        $key = $idSite . '-' . $idContainerVersion;
+        if (!isset($this->matomoTagsByVersion[$key])) {
+            $this->matomoTagsByVersion[$key] = array_values(array_filter(
+                $this->tagsDao->getContainerTags($idSite, $idContainerVersion),
+                function (array $tag): bool {
+                    return $tag['type'] === MatomoTag::ID;
+                }
+            ));
+        }
+
+        return $this->matomoTagsByVersion[$key];
     }
 }

@@ -9,6 +9,7 @@
 
 namespace Piwik\Plugins\TagManager\Dao;
 
+use Piwik\Common;
 use Piwik\Db;
 use Piwik\DbHelper;
 use Piwik\Piwik;
@@ -128,6 +129,62 @@ class VariablesDao extends BaseDao implements TagManagerDao
         $variables = Db::fetchAll("SELECT * FROM $table WHERE status = ? AND idsite = ? and idcontainerversion = ? ORDER BY created_date ASC", $bind);
 
         return $this->enrichVariables($variables);
+    }
+
+    /**
+     * Variables of a type, in the versions of a container released outside an environment and created
+     * before a date. Only the rows whose stored parameters mention the parameter are returned.
+     *
+     * @return array<int, array<string, mixed>> In the order the variables were created. A variable is
+     *         listed once per release of its version.
+     */
+    public function getReleasedVariablesOfVersionsCreatedBefore(int $idSite, string $idContainer, string $type, string $parameterName, string $createdBefore, string $excludedEnvironment): array
+    {
+        $sql = sprintf(
+            'SELECT v.* FROM %s r
+             INNER JOIN %s cv ON cv.idsite = r.idsite AND cv.idcontainerversion = r.idcontainerversion
+             INNER JOIN %s v ON v.idsite = r.idsite AND v.idcontainerversion = r.idcontainerversion
+             WHERE r.idsite = ? AND r.idcontainer = ? AND r.status = ? AND r.environment <> ?
+               AND cv.status = ? AND cv.created_date < ?
+               AND v.status = ? AND v.type = ? AND v.parameters LIKE ?
+             ORDER BY v.created_date ASC',
+            Common::prefixTable('tagmanager_container_release'),
+            Common::prefixTable('tagmanager_container_version'),
+            $this->tablePrefixed
+        );
+        $bind = [
+            $idSite, $idContainer, self::STATUS_ACTIVE, $excludedEnvironment,
+            self::STATUS_ACTIVE, $createdBefore,
+            self::STATUS_ACTIVE, $type, '%"' . $parameterName . '"%',
+        ];
+
+        return $this->enrichVariables(Db::fetchAll($sql, $bind));
+    }
+
+    /**
+     * Variables of a type, in any version (drafts excluded) of a container still in use, created
+     * before a date. Only the rows whose stored parameters mention the parameter are returned.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getVariablesOfVersionsCreatedBefore(string $type, string $parameterName, string $createdBefore): array
+    {
+        $sql = sprintf(
+            'SELECT v.* FROM %s cv
+             INNER JOIN %s c ON c.idsite = cv.idsite AND c.idcontainer = cv.idcontainer
+             INNER JOIN %s v ON v.idsite = cv.idsite AND v.idcontainerversion = cv.idcontainerversion
+             WHERE c.status = ? AND cv.status = ? AND cv.revision > 0 AND cv.created_date < ?
+               AND v.status = ? AND v.type = ? AND v.parameters LIKE ?',
+            Common::prefixTable('tagmanager_container_version'),
+            Common::prefixTable('tagmanager_container'),
+            $this->tablePrefixed
+        );
+        $bind = [
+            self::STATUS_ACTIVE, self::STATUS_ACTIVE, $createdBefore,
+            self::STATUS_ACTIVE, $type, '%"' . $parameterName . '"%',
+        ];
+
+        return $this->enrichVariables(Db::fetchAll($sql, $bind));
     }
 
     /**

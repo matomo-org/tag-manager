@@ -34,7 +34,7 @@ class Tasks extends \Piwik\Plugin\Tasks
         $this->daily('forgetConsentExemptionCookiesUpdate');
     }
 
-    public function forgetConsentExemptionCookiesUpdate()
+    public function forgetConsentExemptionCookiesUpdate(): void
     {
         StaticContainer::get(ConsentExemptionCookieNotice::class)->forgetUpdateOnceNothingIsLeftToReview();
     }
