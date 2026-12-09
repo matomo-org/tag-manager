@@ -7,6 +7,7 @@ use Piwik\Date;
 use Piwik\Plugins\TagManager\Dao\ContainersDao;
 use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
 use Piwik\Plugins\TagManager\Dao\VariablesDao;
+use Piwik\Plugins\TagManager\Input\AccessValidator;
 
 class NewVariableParameterMigrator
 {
@@ -63,9 +64,12 @@ class NewVariableParameterMigrator
             return;
         }
 
-        foreach ($activeContainersInfo as $container) {
-            $this->processContainer($container['idsite'], $container['idcontainer']);
-        }
+        // Migrating is not a change by the current user, and the site of a container may no longer exist
+        StaticContainer::get(AccessValidator::class)->runWithoutCustomTemplatesCapabilityCheck(function () use ($activeContainersInfo) {
+            foreach ($activeContainersInfo as $container) {
+                $this->processContainer($container['idsite'], $container['idcontainer']);
+            }
+        });
     }
 
     private function processContainer($idSite, $idContainer)

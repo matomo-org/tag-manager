@@ -16,7 +16,6 @@ use Piwik\Plugins\TagManager\Dao\TagsDao;
 use Piwik\Plugins\TagManager\Model\Tag;
 use Piwik\Plugins\TagManager\Template\Tag\CustomHtmlTag;
 use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
-use Piwik\Plugins\TagManager\tests\Fixtures\TagManagerFixture;
 use Piwik\Plugins\TagManager\UpdateHelper\NewTagParameterMigrator;
 use Piwik\Tests\Framework\TestCase\IntegrationTestCase;
 
@@ -42,9 +41,6 @@ class NewTagParameterMigratorTest extends IntegrationTestCase
     public function setUp(): void
     {
         parent::setUp();
-
-        $tagFixture = new TagManagerFixture();
-        $tagFixture->setUpWebsite();
 
         $this->newTagParameterMigrator = new NewTagParameterMigrator(MatomoTag::ID, 'goalCustomRevenue');
     }

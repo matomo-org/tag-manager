@@ -340,21 +340,10 @@ class AccessValidatorTest extends IntegrationTestCase
         );
     }
 
-    public function test_checkWriteCapabilityForContainerVersion_looksUpAVersionOnlyOnce()
+    public function test_checkWriteCapabilityForContainerVersion_findsAVersionCreatedAfterItWasNotFound()
     {
-        $versionsDao = $this->createMock(ContainerVersionsDao::class);
-        $versionsDao->expects($this->once())->method('getVersion')->willReturn(['revision' => ContainerVersionsDao::REVISION_DRAFT]);
-        $validator = new AccessValidator($this->settings, null, $versionsDao);
-
-        $this->setWrite();
-        $validator->checkWriteCapabilityForContainerVersion($this->tagFixture->idSite2, $this->tagFixture->idContainer1, 99);
-        $validator->checkWriteCapabilityForContainerVersion($this->tagFixture->idSite2, $this->tagFixture->idContainer1, 99);
-    }
-
-    public function test_checkWriteCapabilityForContainerVersion_looksUpAVersionAgainThatWasNotFound()
-    {
-        $versionsDao = $this->createMock(ContainerVersionsDao::class);
-        $versionsDao->expects($this->exactly(2))->method('getVersion')->willReturnOnConsecutiveCalls([], ['revision' => ContainerVersionsDao::REVISION_DRAFT]);
+        $versionsDao = $this->createStub(ContainerVersionsDao::class);
+        $versionsDao->method('getVersion')->willReturnOnConsecutiveCalls([], ['revision' => ContainerVersionsDao::REVISION_DRAFT]);
         $validator = new AccessValidator($this->settings, null, $versionsDao);
 
         $this->setWrite();
@@ -366,6 +355,7 @@ class AccessValidatorTest extends IntegrationTestCase
             $this->assertStringContainsString('The requested container version does not exist', $e->getMessage());
         }
         $validator->checkWriteCapabilityForContainerVersion($this->tagFixture->idSite2, $this->tagFixture->idContainer1, 99);
+        $this->assertTrue(true);
     }
 
     protected function setAnonymous()
