@@ -189,7 +189,7 @@ abstract class BaseContext
             if (!empty($trigger['conditions'])) {
                 foreach ($trigger['conditions'] as $condition) {
                     if (!empty($condition['actual'])) {
-                        $actual = $this->variableToArray($container, $condition['actual']);
+                        $actual = is_scalar($condition['actual']) ? $this->variableToArray($container, $condition['actual']) : null;
                         if (!$actual) {
                             // the condition variable type is not available. Ignoring only the condition would make
                             // the trigger fire more often than configured, so we ignore the whole trigger instead

@@ -362,6 +362,29 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringContainsString('{"name":"joined","value":[]}', $js);
     }
 
+    public function test_generate_triggerConditionWithArrayActual()
+    {
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
+
+        $triggersDao = StaticContainer::get(TriggersDao::class);
+        $triggersDao->createTrigger($this->idSite, $idContainerVersion, PageViewTrigger::ID, 'ArrayActualTrigger', [], [
+            ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
+        ], '2018-01-01 02:03:04');
+        $idTrigger = $this->api->addContainerTrigger($this->idSite, $idContainer, $idContainerVersion, PageViewTrigger::ID, 'MyPageViewTrigger', [], [
+            ['actual' => 'PageUrl', 'comparison' => 'contains', 'expected' => 'foo'],
+        ]);
+        $this->api->addContainerTag($this->idSite, $idContainer, $idContainerVersion, 'CustomImage', 'MyImageTag', ['customImageSrc' => 'https://matomo.org/foo.png'], [$idTrigger]);
+
+        $this->api->enablePreviewMode($this->idSite, $idContainer, $idContainerVersion);
+
+        $container = StaticContainer::get(Container::class)->getContainer($this->idSite, $idContainer);
+        $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
+
+        $this->assertStringContainsString('MyPageViewTrigger', $js);
+        $this->assertStringNotContainsString('ArrayActualTrigger', $js);
+    }
+
     public function test_addContainerVariable_dropsUnsupportedMultiTupleEntries()
     {
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
