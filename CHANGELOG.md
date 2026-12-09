@@ -2,6 +2,8 @@
 
 0.2.11
 
+* *Require cookie consent* and *Disable cookies* can now be selected together with *Require consent for data restricted by a compliance policy*, which no longer turns cookies off
+* The container pages warn when a version created, or a draft saved, before this change now sets cookies for visitors who have not given consent
 * Changing the tags, triggers and variables of a container version other than the draft now requires the capability to use custom templates, as renaming or publishing that version already did
 * The Custom HTML tag and the Custom JavaScript and Custom Request Processing variables now use a code editor with syntax highlighting, line numbers, search, syntax warnings and variable autocomplete
 * When a site has more than one container, Tag Manager now opens the container you last worked in instead of the Manage Containers page

@@ -424,6 +424,8 @@ class TagManager extends \Piwik\Plugin
         $salt = new Salt();
         $salt->removeSalt();
 
+        StaticContainer::get(ConsentExemptionCookieNotice::class)->forgetUpdate();
+
         BaseContext::removeAllFilesOfAllContainers();
     }
 
