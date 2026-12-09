@@ -362,13 +362,13 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringContainsString('{"name":"joined","value":[]}', $js);
     }
 
-    public function test_generate_triggerConditionWithArrayActual()
+    public function test_generate_ignoresATriggerWithANonScalarConditionActual()
     {
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
         $idContainerVersion = $this->getContainerDraftVersion($idContainer);
 
         $triggersDao = StaticContainer::get(TriggersDao::class);
-        $triggersDao->createTrigger($this->idSite, $idContainerVersion, PageViewTrigger::ID, 'ArrayActualTrigger', [], [
+        $triggersDao->createTrigger($this->idSite, $idContainerVersion, PageViewTrigger::ID, 'IgnoredTrigger', [], [
             ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
         ], '2018-01-01 02:03:04');
         $idTrigger = $this->api->addContainerTrigger($this->idSite, $idContainer, $idContainerVersion, PageViewTrigger::ID, 'MyPageViewTrigger', [], [
@@ -382,7 +382,7 @@ class WebContextTest extends IntegrationTestCase
         $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
 
         $this->assertStringContainsString('MyPageViewTrigger', $js);
-        $this->assertStringNotContainsString('ArrayActualTrigger', $js);
+        $this->assertStringNotContainsString('IgnoredTrigger', $js);
     }
 
     public function test_addContainerVariable_dropsUnsupportedMultiTupleEntries()

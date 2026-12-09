@@ -881,6 +881,21 @@ class VariableTest extends IntegrationTestCase
         $this->assertSame($idSecondVariable, $this->model->findVariableByName($this->idSite, $this->containerVersion1, 'SecondVariable')['idvariable']);
     }
 
+    public function testCopyReferencedVariablesToDifferentContainerLeavesANonScalarConditionActualUnchanged()
+    {
+        $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $this->containerVersion1, WindowLoadedTrigger::ID, 'StoredTrigger', [], [
+            ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
+            ['actual' => 'InitialVariable1', 'comparison' => 'equals', 'expected' => '1'],
+        ], $this->now);
+        $trigger = StaticContainer::get(Trigger::class)->getContainerTrigger($this->idSite, $this->containerVersion1, $idTrigger);
+
+        $this->model->copyReferencedVariables($trigger, $this->idSite, $this->containerVersion1, $this->idSite, $this->containerVersion2);
+
+        $this->assertSame(['PageUrl'], $trigger['conditions'][0]['actual']);
+        $this->assertSame('InitialVariable1', $trigger['conditions'][1]['actual']);
+        $this->assertNotEmpty($this->model->findVariableByName($this->idSite, $this->containerVersion2, 'InitialVariable1'));
+    }
+
     public function testCopyVariable()
     {
         $this->assertCount(1, $this->model->getContainerVariables($this->idSite, $this->containerVersion1), 'There should be one variable before copy');
