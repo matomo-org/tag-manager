@@ -910,6 +910,19 @@ class VariableTest extends IntegrationTestCase
         $this->assertNotEmpty($this->model->findVariableByName($this->idSite, $this->containerVersion2, 'InitialVariable1'));
     }
 
+    public function testCopyReferencedVariablesCopiesAVariableWithANumericNameUsedAsConditionActual()
+    {
+        $this->addContainerVariable($this->idSite, $this->containerVersion1, null, '123', ['dataLayerName' => 'myNumericVariable'], '');
+        $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $this->containerVersion1, WindowLoadedTrigger::ID, 'StoredTrigger', [], [
+            ['actual' => 123, 'comparison' => 'equals', 'expected' => '1'],
+        ], $this->now);
+        $trigger = StaticContainer::get(Trigger::class)->getContainerTrigger($this->idSite, $this->containerVersion1, $idTrigger);
+
+        $this->model->copyReferencedVariables($trigger, $this->idSite, $this->containerVersion1, $this->idSite, $this->containerVersion2);
+
+        $this->assertNotEmpty($this->model->findVariableByName($this->idSite, $this->containerVersion2, '123'));
+    }
+
     public function testCopyVariable()
     {
         $this->assertCount(1, $this->model->getContainerVariables($this->idSite, $this->containerVersion1), 'There should be one variable before copy');
