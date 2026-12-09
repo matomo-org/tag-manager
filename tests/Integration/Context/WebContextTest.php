@@ -363,7 +363,7 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringContainsString('{"name":"joined","value":[]}', $js);
     }
 
-    public function test_generate_ignoresATriggerWithANonStringConditionActual()
+    public function test_generate_ignoresATriggerWithANonScalarConditionActual()
     {
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
         $idContainerVersion = $this->getContainerDraftVersion($idContainer);

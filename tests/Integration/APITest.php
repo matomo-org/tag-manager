@@ -11,6 +11,7 @@ namespace Piwik\Plugins\TagManager\tests\Integration;
 
 use Piwik\Common;
 use Piwik\Db;
+use Piwik\Http\BadRequestException;
 use Piwik\Piwik;
 use Piwik\Plugins\TagManager\Access\Capability\PublishLiveContainer;
 use Piwik\Plugins\TagManager\Access\Capability\UseCustomTemplates;
@@ -1910,6 +1911,28 @@ class APITest extends IntegrationTestCase
         $id = $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, WindowLoadedTrigger::ID, $name);
         $this->assertNotEmpty($id);
         return $id;
+    }
+
+    public function test_addContainerTrigger_failsForAConditionActualThatIsNotAScalar()
+    {
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage(Piwik::translate('TagManager_ErrorArrayMissingValue', ['actual', Piwik::translate('TagManager_Conditions'), 0]));
+
+        $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, WindowLoadedTrigger::ID, 'myName', [], [
+            ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
+        ]);
+    }
+
+    public function test_updateContainerTrigger_failsForABooleanConditionActual()
+    {
+        $id = $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, WindowLoadedTrigger::ID, 'myName');
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage(Piwik::translate('TagManager_ErrorArrayMissingValue', ['actual', Piwik::translate('TagManager_Conditions'), 0]));
+
+        $this->api->updateContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, $id, 'myName', [], [
+            ['actual' => true, 'comparison' => 'equals', 'expected' => '1'],
+        ]);
     }
 
     public function test_addContainerVariable_successRegularTemplateWithWriteUser()
