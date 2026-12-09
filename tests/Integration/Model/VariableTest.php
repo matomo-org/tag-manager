@@ -27,6 +27,7 @@ use Piwik\Plugins\TagManager\Model\Variable;
 use Piwik\Plugins\TagManager\TagManager;
 use Piwik\Plugins\TagManager\Template\Tag\CustomHtmlTag;
 use Piwik\Plugins\TagManager\Template\Tag\MatomoTag;
+use Piwik\Plugins\TagManager\Template\Trigger\CustomEventTrigger;
 use Piwik\Plugins\TagManager\Template\Trigger\WindowLoadedTrigger;
 use Piwik\Plugins\TagManager\Template\Variable\CustomJsFunctionVariable;
 use Piwik\Plugins\TagManager\Template\Variable\DataLayerVariable;
@@ -881,7 +882,7 @@ class VariableTest extends IntegrationTestCase
         $this->assertSame($idSecondVariable, $this->model->findVariableByName($this->idSite, $this->containerVersion1, 'SecondVariable')['idvariable']);
     }
 
-    public function testCopyReferencedVariablesToDifferentContainerLeavesANonScalarConditionActualUnchanged()
+    public function testCopyReferencedVariablesToDifferentContainerLeavesANonStringConditionActualUnchanged()
     {
         $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $this->containerVersion1, WindowLoadedTrigger::ID, 'StoredTrigger', [], [
             ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
@@ -893,6 +894,19 @@ class VariableTest extends IntegrationTestCase
 
         $this->assertSame(['PageUrl'], $trigger['conditions'][0]['actual']);
         $this->assertSame('InitialVariable1', $trigger['conditions'][1]['actual']);
+        $this->assertNotEmpty($this->model->findVariableByName($this->idSite, $this->containerVersion2, 'InitialVariable1'));
+    }
+
+    public function testCopyReferencedVariablesLeavesABooleanConditionActualUnchanged()
+    {
+        $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $this->containerVersion1, CustomEventTrigger::ID, 'StoredTrigger', ['eventName' => '{{InitialVariable1}}'], [
+            ['actual' => true, 'comparison' => 'equals', 'expected' => '1'],
+        ], $this->now);
+        $trigger = StaticContainer::get(Trigger::class)->getContainerTrigger($this->idSite, $this->containerVersion1, $idTrigger);
+
+        $this->model->copyReferencedVariables($trigger, $this->idSite, $this->containerVersion1, $this->idSite, $this->containerVersion2);
+
+        $this->assertTrue($trigger['conditions'][0]['actual']);
         $this->assertNotEmpty($this->model->findVariableByName($this->idSite, $this->containerVersion2, 'InitialVariable1'));
     }
 

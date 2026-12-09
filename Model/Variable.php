@@ -537,7 +537,7 @@ class Variable extends BaseModel
 
         // If the entity is a trigger, copy any variables in its conditions
         foreach ($entity['conditions'] as $index => $condition) {
-            if (empty($condition['actual']) || !is_scalar($condition['actual'])) {
+            if (empty($condition['actual']) || !is_string($condition['actual'])) {
                 continue;
             }
 
