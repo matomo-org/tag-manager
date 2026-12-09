@@ -76,6 +76,7 @@
         "ClickNodeNameVariableName": "Кликнете върху име на възел",
         "ClickTextVariableDescription": "Стойността на текстовото съдържание на елемент при задействане на тригер за щракване.",
         "ClickTextVariableName": "Кликнете върху текста",
+        "CodeEditorGo": "Пускане",
         "ComparisonContains": "съдържа",
         "ComparisonEndsWith": "завършва с",
         "ComparisonEquals": "е равен на",

@@ -106,6 +106,7 @@
         "ClickNodeNameVariableName": "ノード名をクリック",
         "ClickTextVariableDescription": "クリックトリガーがトリガーされたときの要素のテキストコンテンツの値。",
         "ClickTextVariableName": "テキストをクリック",
+        "CodeEditorGo": "Go",
         "ComparisonContains": "を含みます",
         "ComparisonEndsWith": "で終わります",
         "ComparisonEquals": "等しい",
