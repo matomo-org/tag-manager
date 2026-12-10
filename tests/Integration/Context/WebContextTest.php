@@ -38,6 +38,7 @@ use Piwik\Plugins\TagManager\TagManager;
 use Piwik\Plugins\TagManager\Template\Tag\CustomHtmlTag;
 use Piwik\Plugins\TagManager\Template\Trigger\PageViewTrigger;
 use Piwik\Plugins\TagManager\Template\Variable\CustomJsFunctionVariable;
+use Piwik\Plugins\TagManager\Template\Variable\DataLayerVariable;
 use Piwik\Plugins\TagManager\Template\Variable\MatomoConfigurationVariable;
 use Piwik\Plugins\TagManager\tests\Framework\TestCase\IntegrationTestCase;
 use Piwik\Tests\Framework\Fixture;
@@ -360,6 +361,49 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringNotContainsString('"type":"CustomJsFunction"', $js);
         $this->assertStringNotContainsString("Templates['CustomJsFunctionVariable", $js);
         $this->assertStringContainsString('{"name":"joined","value":[]}', $js);
+    }
+
+    public function test_generate_ignoresATriggerWithANonScalarConditionActual()
+    {
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
+
+        $triggersDao = StaticContainer::get(TriggersDao::class);
+        $triggersDao->createTrigger($this->idSite, $idContainerVersion, PageViewTrigger::ID, 'IgnoredTrigger', [], [
+            ['actual' => ['PageUrl'], 'comparison' => 'equals', 'expected' => '1'],
+        ], '2018-01-01 02:03:04');
+        $idTrigger = $this->api->addContainerTrigger($this->idSite, $idContainer, $idContainerVersion, PageViewTrigger::ID, 'MyPageViewTrigger', [], [
+            ['actual' => 'PageUrl', 'comparison' => 'contains', 'expected' => 'foo'],
+        ]);
+        $this->api->addContainerTag($this->idSite, $idContainer, $idContainerVersion, 'CustomImage', 'MyImageTag', ['customImageSrc' => 'https://matomo.org/foo.png'], [$idTrigger]);
+
+        $this->api->enablePreviewMode($this->idSite, $idContainer, $idContainerVersion);
+
+        $container = StaticContainer::get(Container::class)->getContainer($this->idSite, $idContainer);
+        $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
+
+        $this->assertStringContainsString('MyPageViewTrigger', $js);
+        $this->assertStringNotContainsString('IgnoredTrigger', $js);
+    }
+
+    public function test_generate_keepsATriggerWithANumericConditionActual()
+    {
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
+
+        $this->api->addContainerVariable($this->idSite, $idContainer, $idContainerVersion, DataLayerVariable::ID, '123', ['dataLayerName' => 'myNumericVariable']);
+        $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $idContainerVersion, PageViewTrigger::ID, 'NumericNameTrigger', [], [
+            ['actual' => 123, 'comparison' => 'equals', 'expected' => '1'],
+        ], '2018-01-01 02:03:04');
+        $this->api->addContainerTag($this->idSite, $idContainer, $idContainerVersion, 'CustomImage', 'MyImageTag', ['customImageSrc' => 'https://matomo.org/foo.png'], [$idTrigger]);
+
+        $this->api->enablePreviewMode($this->idSite, $idContainer, $idContainerVersion);
+
+        $container = StaticContainer::get(Container::class)->getContainer($this->idSite, $idContainer);
+        $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
+
+        $this->assertStringContainsString('NumericNameTrigger', $js);
+        $this->assertStringContainsString('myNumericVariable', $js);
     }
 
     public function test_addContainerVariable_dropsUnsupportedMultiTupleEntries()
