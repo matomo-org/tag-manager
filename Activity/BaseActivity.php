@@ -9,9 +9,9 @@
 
 namespace Piwik\Plugins\TagManager\Activity;
 
-use Piwik\API\Request;
 use Piwik\Container\StaticContainer;
 use Piwik\Piwik;
+use Piwik\Plugins\TagManager\API\CompositeOperation;
 use Piwik\Plugins\ActivityLog\Activity\Activity;
 use Piwik\Site;
 
@@ -37,10 +37,18 @@ abstract class BaseActivity extends Activity
         'tm_version'   => 'TagManager_Versions',
     ];
 
+    /**
+     * Whether the call to the given API method is logged
+     *
+     * Every call is logged, however it was made (directly, in a bulk request or from other code), except the calls made
+     * by an operation that builds a container out of several entities. That operation is logged as a whole instead.
+     *
+     * @param string $method
+     * @return bool
+     */
     protected function hasRequestedApiMethod($method)
     {
-        $method = 'TagManager.' . $method;
-        return $method === Request::getRootApiRequestMethod();
+        return !CompositeOperation::isRunning();
     }
 
     protected function getContainerNameFromActivityData($activityData)
