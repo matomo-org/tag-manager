@@ -11,6 +11,8 @@ namespace Piwik\Plugins\TagManager\tests\Integration\Input;
 
 use Piwik\Plugins\TagManager\Access\Capability\PublishLiveContainer;
 use Piwik\Plugins\TagManager\Access\Capability\TagManagerWrite;
+use Piwik\Plugins\TagManager\Access\Capability\UseCustomTemplates;
+use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
 use Piwik\Plugins\TagManager\Input\AccessValidator;
 use Piwik\Plugins\TagManager\SystemSettings;
 use Piwik\Plugins\TagManager\TagManager;
@@ -284,6 +286,76 @@ class AccessValidatorTest extends IntegrationTestCase
             $this->tagFixture->idContainer1,
             $this->tagFixture->idContainer1Version4
         );
+    }
+
+    public function test_checkWriteCapabilityForContainerVersion_throwsForWriteUserWhenVersionReleasedToStaging()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWrite();
+        $this->validator->checkWriteCapabilityForContainerVersion(
+            $this->tagFixture->idSite2,
+            $this->tagFixture->idContainer1,
+            $this->tagFixture->idContainer1Version5
+        );
+    }
+
+    public function test_checkWriteCapabilityForContainerVersion_throwsForWriteUserWhenVersionNotReleased()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWrite();
+        $this->validator->checkWriteCapabilityForContainerVersion(
+            $this->tagFixture->idSite2,
+            $this->tagFixture->idContainer1,
+            $this->tagFixture->idContainer1Version3
+        );
+    }
+
+    public function test_checkWriteCapabilityForContainerVersion_allowsWriteUserWithCustomTemplatesCapabilityForVersionReleasedToStaging()
+    {
+        self::expectNotToPerformAssertions();
+
+        $this->setWrite();
+        FakeAccess::$idSitesCapabilities = array(UseCustomTemplates::ID => array($this->tagFixture->idSite2));
+        $this->validator->checkWriteCapabilityForContainerVersion(
+            $this->tagFixture->idSite2,
+            $this->tagFixture->idContainer1,
+            $this->tagFixture->idContainer1Version5
+        );
+    }
+
+    public function test_checkWriteCapabilityForContainerVersion_throwsForWriteUserWhenVersionBelongsToOtherContainer()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('The requested container version does not exist');
+
+        $this->setWrite();
+        $this->validator->checkWriteCapabilityForContainerVersion(
+            $this->tagFixture->idSite2,
+            $this->tagFixture->idContainer1,
+            $this->tagFixture->idContainer2DraftVersion
+        );
+    }
+
+    public function test_checkWriteCapabilityForContainerVersion_findsAVersionCreatedAfterItWasNotFound()
+    {
+        $versionsDao = $this->createStub(ContainerVersionsDao::class);
+        $versionsDao->method('getVersion')->willReturnOnConsecutiveCalls([], ['revision' => ContainerVersionsDao::REVISION_DRAFT]);
+        $validator = new AccessValidator($this->settings, null, $versionsDao);
+
+        $this->setWrite();
+        try {
+            $validator->checkWriteCapabilityForContainerVersion($this->tagFixture->idSite2, $this->tagFixture->idContainer1, 99);
+            $this->fail('Expected the version not to be found');
+        } catch (\Exception $e) {
+            // created later in the same request
+            $this->assertStringContainsString('The requested container version does not exist', $e->getMessage());
+        }
+        $validator->checkWriteCapabilityForContainerVersion($this->tagFixture->idSite2, $this->tagFixture->idContainer1, 99);
+        $this->assertTrue(true);
     }
 
     protected function setAnonymous()

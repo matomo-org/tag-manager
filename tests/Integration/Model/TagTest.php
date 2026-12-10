@@ -1267,6 +1267,20 @@ class TagTest extends IntegrationTestCase
         $this->model->copyTag($this->idSite, $idLiveVersion, $idTag);
     }
 
+    public function test_deleteContainerTag_refusesAWriteUserForAVersionThatDoesNotExist()
+    {
+        FakeAccess::clearAccess(false);
+        FakeAccess::$identity = 'testUser';
+        FakeAccess::$idSitesWrite = [$this->idSite];
+        FakeAccess::$idSitesAdmin = [];
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('The requested container version does not exist');
+
+        // no container version record exists for $this->containerVersion1
+        $this->model->deleteContainerTag($this->idSite, $this->containerVersion1, $this->idTag1);
+    }
+
     private function addContainerTag($idSite, $idContainerVersion = 5, $type = null, $name = 'MyName', $parameters = [], $fireTriggerIds = [1], $blockTriggerIds = [], $fireLimit = null, $fireDelay = 0, $priority = 9999, $startDate = null, $endDate = null, $description = '', $status = '')
     {
         if (!isset($type)) {

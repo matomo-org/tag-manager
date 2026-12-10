@@ -2,6 +2,7 @@
 
 0.2.11
 
+* Changing the tags, triggers and variables of a container version other than the draft now requires the capability to use custom templates, as renaming or publishing that version already did
 * Fixed the "URI-decode Cookie" option of the Cookie variable having no effect
 
 0.2.10 - 22/06/2026

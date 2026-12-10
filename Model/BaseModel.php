@@ -67,9 +67,14 @@ class BaseModel
         }
 
         if (empty($idContainer)) {
-            // Some legacy fixtures and version-only copy paths don't have a backing container-version record.
-            // In that case still require write access for the site, but skip the live-release capability check.
-            StaticContainer::get(AccessValidator::class)->checkWriteCapability($idSite);
+            // There is no active version with this ID, eg it was deleted, so no release can serve what is changed.
+            // Only users who may change any version can still write to it, eg Super User in tests that do not
+            // create a version record; anyone else is told it does not exist.
+            $accessValidator = StaticContainer::get(AccessValidator::class);
+            $accessValidator->checkWriteCapability($idSite);
+            if (!$accessValidator->hasPublishLiveEnvironmentCapability($idSite)) {
+                throw new \Exception(Piwik::translate('TagManager_ErrorContainerVersionDoesNotExist'));
+            }
             return;
         }
 

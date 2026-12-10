@@ -15,6 +15,7 @@ use Piwik\Plugins\TagManager\Access\Capability\PublishLiveContainer;
 use Piwik\Plugins\TagManager\Access\Capability\TagManagerWrite;
 use Piwik\Plugins\TagManager\Access\Capability\UseCustomTemplates;
 use Piwik\Plugins\TagManager\Dao\ContainerReleaseDao;
+use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
 use Piwik\Plugins\TagManager\Model\Environment;
 use Piwik\Piwik;
 use Piwik\Plugins\TagManager\SystemSettings;
@@ -33,14 +34,31 @@ class AccessValidator
     private $containerReleaseDao;
 
     /**
+     * @var ContainerVersionsDao|null
+     */
+    private $containerVersionsDao;
+
+    /**
+     * The revision of each container version looked up so far, by "idSite/idContainer/idContainerVersion". A version
+     * keeps its revision once created, so this saves a query for every further change to it in the same request.
+     *
+     * @var array<string, int>
+     */
+    private $versionRevisions = [];
+
+    /**
      * @var bool
      */
     private $skipCustomTemplatesCapabilityCheck = false;
 
-    public function __construct(SystemSettings $settings, ?ContainerReleaseDao $containerReleaseDao = null)
-    {
+    public function __construct(
+        SystemSettings $settings,
+        ?ContainerReleaseDao $containerReleaseDao = null,
+        ?ContainerVersionsDao $containerVersionsDao = null
+    ) {
         $this->settings = $settings;
         $this->containerReleaseDao = $containerReleaseDao;
+        $this->containerVersionsDao = $containerVersionsDao;
     }
 
     public function runWithoutCustomTemplatesCapabilityCheck(callable $callback)
@@ -139,6 +157,14 @@ class AccessValidator
         new Site($idSite);
     }
 
+    /**
+     * Checks the current user may change the tags, triggers and variables of the given container version.
+     *
+     * Anyone with write access may change the draft. Any other version, eg one released to staging or a version
+     * that may later be published or rolled back to, requires what changing the version itself requires (see
+     * updateContainerVersion() and publishContainerVersion()). A version released to live requires the capability
+     * to publish to live.
+     */
     public function checkWriteCapabilityForContainerVersion($idSite, $idContainer, $idContainerVersion)
     {
         if ($this->hasPublishLiveEnvironmentCapability($idSite)) {
@@ -151,6 +177,25 @@ class AccessValidator
                 $this->checkPublishLiveEnvironmentCapability($idSite);
             }
         }
+
+        if ($this->getVersionRevision($idSite, $idContainer, $idContainerVersion) !== ContainerVersionsDao::REVISION_DRAFT) {
+            $this->checkUseCustomTemplatesCapability($idSite);
+        }
+    }
+
+    private function getVersionRevision($idSite, $idContainer, $idContainerVersion): int
+    {
+        $key = $idSite . '/' . $idContainer . '/' . $idContainerVersion;
+        if (!isset($this->versionRevisions[$key])) {
+            $version = $this->getContainerVersionsDao()->getVersion($idSite, $idContainer, $idContainerVersion);
+            if (empty($version)) {
+                // not remembered, as the version may still be created later in the same request
+                throw new \Exception(Piwik::translate('TagManager_ErrorContainerVersionDoesNotExist'));
+            }
+            $this->versionRevisions[$key] = (int) $version['revision'];
+        }
+
+        return $this->versionRevisions[$key];
     }
 
     private function getContainerReleaseDao(): ContainerReleaseDao
@@ -160,5 +205,14 @@ class AccessValidator
         }
 
         return $this->containerReleaseDao;
+    }
+
+    private function getContainerVersionsDao(): ContainerVersionsDao
+    {
+        if (!$this->containerVersionsDao) {
+            $this->containerVersionsDao = StaticContainer::get(ContainerVersionsDao::class);
+        }
+
+        return $this->containerVersionsDao;
     }
 }
