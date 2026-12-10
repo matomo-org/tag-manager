@@ -2035,6 +2035,36 @@ class APITest extends IntegrationTestCase
         $this->api->deleteContainerTag($this->idSite, $this->idContainer, $this->idLiveContainerVersion, $tags[0]['idtag']);
     }
 
+    public function test_addContainerTrigger_shouldFailWhenWriteUserTargetsVersionReleasedToStaging()
+    {
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->tagFixture->idContainer1Version5, WindowLoadedTrigger::ID, 'myName');
+    }
+
+    public function test_deleteContainerTag_shouldFailWhenWriteUserTargetsUnreleasedVersion()
+    {
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $tags = $this->api->getContainerTags($this->idSite, $this->idContainer, $this->tagFixture->idContainer1Version3);
+
+        $this->setWriteUser();
+        $this->api->deleteContainerTag($this->idSite, $this->idContainer, $this->tagFixture->idContainer1Version3, $tags[0]['idtag']);
+    }
+
+    public function test_addContainerTrigger_shouldSucceedWhenWriteUserWithCustomTemplatesCapabilityTargetsVersionReleasedToStaging()
+    {
+        $this->setWriteUser();
+        FakeAccess::$idSitesCapabilities = array(UseCustomTemplates::ID => array($this->idSite));
+
+        $id = $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->tagFixture->idContainer1Version5, WindowLoadedTrigger::ID, 'myName');
+
+        $this->assertNotEmpty($this->api->getContainerTrigger($this->idSite, $this->idContainer, $this->tagFixture->idContainer1Version5, $id));
+    }
+
     public function test_enablePreviewMode_shouldAllowWriteUserForLiveReleasedVersion()
     {
         $this->setWriteUser();
