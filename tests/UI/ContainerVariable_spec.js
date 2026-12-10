@@ -146,6 +146,26 @@ describe("ContainerVariable", function () {
         await capture.page(page, 'create_new_custom_templates_restricted');
     });
 
+    it('should show a code editor with variable support for a custom JS function variable', async function () {
+        var fieldSelector = '.editVariable [id=jsFunction]';
+
+        await page.goto(container1Base);
+        await page.click('.createNewVariable');
+        await page.waitForNetworkIdle();
+        await selectVariableType('CustomJsFunction');
+        await page.waitForSelector(fieldSelector + ' .cm-editor');
+
+        expect(await page.$(fieldSelector + ' .fieldCodeEditor__actionButton')).to.not.equal(null);
+
+        await form.sendCodeEditorValue(page, fieldSelector, 'function () { return {{PageUrl}}; }');
+        await page.waitForSelector(fieldSelector + ' .fieldCodeEditor__syntaxStatus--valid', { timeout: 5000 });
+
+        await form.sendCodeEditorValue(page, fieldSelector, 'function () { return {{PageUrl}; }');
+        await page.waitForSelector(fieldSelector + ' .fieldCodeEditor__syntaxStatus--warning', { timeout: 5000 });
+
+        await cancelVariable();
+    });
+
     it('should be able to view a customJS variable but without edit button', async function () {
         await page.goto(container1Base);
         await page.click('.createNewVariable');

@@ -165,14 +165,9 @@
                     }
 
                     if (matomoConfig.requireConsentForRestrictedData) {
+                        // An older tracker without this call keeps measuring as the site did before selecting the option.
                         if (typeof tracker.requireConsentForRestrictedData === 'function') {
                             tracker.requireConsentForRestrictedData();
-                        } else if (typeof tracker.requireCookieConsent === 'function') {
-                            // An older tracker has no such call, and this option hides the two
-                            // that would otherwise withhold the cookies, so nothing would. Cookies
-                            // are still held back until consent, which is the half of the option
-                            // that tracker can honour; the consent reported is simply not acted on.
-                            tracker.requireCookieConsent();
                         }
                     }
 

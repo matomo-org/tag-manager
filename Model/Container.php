@@ -23,6 +23,7 @@ use Piwik\Plugins\TagManager\Dao\ContainerVersionsDao;
 use Piwik\Plugins\TagManager\Exception\ContainerTooLargeException;
 use Piwik\Plugins\TagManager\Exception\EntityRecursionException;
 use Exception;
+use Piwik\Plugins\TagManager\API\Import;
 use Piwik\Plugins\TagManager\Input\Description;
 use Piwik\Plugins\TagManager\Input\IdSite;
 use Piwik\Plugins\TagManager\Input\Name;
@@ -487,12 +488,21 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
         // validate before creating the version so a failed import does not leave an empty version behind
         $import->checkVersionTypesAreAvailable($exported);
-        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer);
+        $version = $this->versionsDao->getVersion($idSite, $idContainer, $idContainerVersion);
+        $isDraft = (int) $version['revision'] === ContainerVersionsDao::REVISION_DRAFT;
+        $source = $isDraft ? Import::SOURCE_DRAFT : Import::SOURCE_VERSION;
+        $import->checkImportContainerIsPossible($exported, $idSite, $idContainer, $source);
 
         // create a new version
         $newIdContainerVersion = $this->versionsDao->createVersion($idSite, $idContainer, $name, $description, $createdDate, $createdBy);
 
-        $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion);
+        try {
+            $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion, $source);
+        } catch (Exception $e) {
+            // do not leave an incomplete version behind that could be published and that holds the name
+            $this->versionsDao->deleteVersion($idSite, $newIdContainerVersion, $this->getCurrentDateTime());
+            throw $e;
+        }
 
         return $newIdContainerVersion;
     }
@@ -786,7 +796,7 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
 
         try {
-            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion);
+            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion, Import::SOURCE_DRAFT);
         } catch (Exception $e) {
             $this->deleteContainer($idDestinationSite, $idContainerNew);
             throw $e;

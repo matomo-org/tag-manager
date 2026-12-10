@@ -85,6 +85,7 @@
         "ClickNodeNameVariableName": "Clique no nome do nó",
         "ClickTextVariableDescription": "O valor do conteúdo de texto de um elemento quando um gatilho de clique foi acionado.",
         "ClickTextVariableName": "Texto do clique",
+        "CodeEditorGo": "Ir",
         "ComparisonContains": "contém",
         "ComparisonEndsWith": "termina com",
         "ComparisonEquals": "igual",

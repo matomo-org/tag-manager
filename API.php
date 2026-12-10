@@ -1525,14 +1525,27 @@ class API extends \Piwik\Plugin\API
         } catch (Exception $e) {
             if (!$_isDraftRestoreCall && !empty($draft)) {
                 try {
-                    // rollback to old working draft
-                    $this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer) {
-                        $this->importContainerVersion(json_encode($draft, JSON_HEX_APOS), $idSite, $idContainer, '', true);
+                    // rollback to old working draft. We do not go through this API method, as its parameters can be
+                    // set by any caller, and restoring the draft skips the check for names used more than once
+                    $this->enableGeneratePreview = false;
+                    $renamed = $this->accessValidator->runWithoutCustomTemplatesCapabilityCheck(function () use ($draft, $idSite, $idContainer, $idContainerVersion) {
+                        return $this->import->importContainerVersion($draft, $idSite, $idContainer, $idContainerVersion, Import::SOURCE_DRAFT_RESTORE);
                     });
+                    $this->enableGeneratePreview = true;
+                    try {
+                        $this->updateContainerPreviewRelease($idSite, $idContainer);
+                    } catch (ContainerTooLargeException $tooLargeException) {
+                        // the restored draft was already this large before the import
+                    }
 
                     if (!empty($backupVersionId)) {
                         // Delete the backup container only once the draft has actually been restored
                         $this->deleteContainerVersion($idSite, $idContainer, $backupVersionId);
+                    }
+
+                    if (!empty($renamed)) {
+                        $message = $e->getMessage() . ' ' . Piwik::translate('TagManager_DraftRestoredWithRenamedItems', implode(', ', $renamed));
+                        $e = new Exception($message, $e->getCode(), $e);
                     }
                 } catch (Exception $restoreException) {
                     // keep the backup version and let the original failure surface

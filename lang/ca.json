@@ -970,7 +970,7 @@
         "ScrollVerticalPercentageVariableName": "Percentatge de desplaçament vertical",
         "SelectAVariable": "Seleccioneu una variable",
         "SelectContainerForWebsite": "Seleccioneu el contenidor que voleu utilitzar per al vostre lloc web. Nota: Matomo preconfigura automàticament un contenidor per a cada lloc i el preselecciona per defecte. Si voleu reutilitzar un contenidor existent, seleccioneu-lo a continuació.",
-        "SentryRavenTagDSNDescription": "El DSN (nom de la font de dades) del vostre projecte sentry.io. Hauria de semblar \"https://<key>@sentry.io/&lt;projecte&gt;\"</key>",
+        "SentryRavenTagDSNDescription": "El DSN (nom de la font de dades) del vostre projecte sentry.io. Hauria de semblar 'https://<key>@sentry.io/<project>'</project></key>",
         "SentryRavenTagDSNPlaceholder": "p. ex. https://12345abc@sentry.io/1234567",
         "SentryRavenTagDSNTitle": "DSN Sentry.io",
         "SentryRavenTagDescription": "Sentry.io és una eina de seguiment d'errors de codi obert que us permet detectar els errors que es produeixen al vostre lloc web.",
