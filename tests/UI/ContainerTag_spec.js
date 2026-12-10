@@ -497,6 +497,8 @@ describe("ContainerTag", function () {
 
     it('should be possible to create a fire trigger directly', async function () {
         await page.click('.notification .close');
+        // removing the toast moves the form up, so a click aimed before that misses the link
+        await page.waitForFunction(() => !document.querySelector('.notification .close'));
         await page.click('.fireTriggers .createNewTrigger');
         await page.mouse.move(-10, -10);
         await capture.modal(page, 'create_advanced_firetrigger_popup');

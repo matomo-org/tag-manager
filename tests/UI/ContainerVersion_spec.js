@@ -161,6 +161,7 @@ describe("ContainerVersion", function () {
 
     it('should be possible to publish new version', async function () {
         await page.click('.createNewVersion');
+        await page.waitForNetworkIdle();
         await setVersionName('v3.0');
         await page.waitForTimeout(500);
         await capture.page(page, 'publish_new_prefilled');
