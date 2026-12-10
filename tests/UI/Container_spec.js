@@ -158,6 +158,7 @@ describe("Container", function () {
     });
 
     it('should select site to copy container to', async function () {
+        await page.mouse.move(-10, -10);
         await page.evaluate(() => $('#destinationSite ul li:first').click());
         await page.waitForTimeout(250);
         pageWrap = await page.waitForSelector('div.ui-dialog.mtmCopyContainer');
