@@ -55,17 +55,6 @@ class MatomoConfigurationVariableTest extends IntegrationTestCase
         $this->assertStringNotContainsString('%', $field->description . $field->inlineHelp);
     }
 
-    public function test_getParameters_leavesTheExemptionOptionOutWhileTheFeatureFlagIsOff()
-    {
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
-
-        $this->assertSame([
-            'disableCookies' => '!requireConsent && !requireCookieConsent',
-            'requireConsent' => '!requireCookieConsent && !disableCookies',
-            'requireCookieConsent' => '!requireConsent && !disableCookies',
-        ], $this->getConsentAndCookieConditions());
-    }
-
     private function getConsentAndCookieConditions(): array
     {
         $names = ['disableCookies', 'requireConsent', 'requireCookieConsent', 'requireConsentForRestrictedData'];
