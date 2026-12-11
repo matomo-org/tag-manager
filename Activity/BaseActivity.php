@@ -38,17 +38,14 @@ abstract class BaseActivity extends Activity
     ];
 
     /**
-     * Whether the call to the given API method is logged
+     * Whether the API call is made by an operation that builds a container out of several entities
      *
-     * Every call is logged, however it was made (directly, in a bulk request or from other code), except the calls made
-     * by an operation that builds a container out of several entities. That operation is logged as a whole instead.
-     *
-     * @param string $method
-     * @return bool
+     * Such calls are not logged, as that operation is logged as a whole instead. Every other call is logged, however it
+     * was made (directly, in a bulk request or from other code).
      */
-    protected function hasRequestedApiMethod($method)
+    protected function isPartOfCompositeOperation(): bool
     {
-        return !CompositeOperation::isRunning();
+        return CompositeOperation::isRunning();
     }
 
     protected function getContainerNameFromActivityData($activityData)

@@ -15,7 +15,7 @@ class TagDeleted extends TagBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('deleteContainerTag')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 

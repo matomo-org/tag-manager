@@ -15,7 +15,7 @@ class TagUpdated extends TagBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('updateContainerTag')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 

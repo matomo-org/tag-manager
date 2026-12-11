@@ -15,7 +15,7 @@ class TagResume extends TagBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('resumeContainerTag')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 
