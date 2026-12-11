@@ -10,6 +10,7 @@
 namespace Piwik\Plugins\TagManager\API;
 
 use Piwik\API\Request;
+use Piwik\Common;
 use Piwik\Piwik;
 use Piwik\Plugins\TagManager\Exception\EntityRecursionException;
 use Piwik\Plugins\TagManager\Input\AccessValidator;
@@ -315,9 +316,9 @@ class Import
                     // encoded, as the API decodes entities, trims and URL-decodes a variable name
                     'name' => rawurlencode($name),
                     'description' => $variable['description'],
-                    'parameters' => $variable['parameters'],
+                    'parameters' => $this->getValuesToAdd($variable['parameters'], $source),
                     'defaultValue' => $variable['default_value'],
-                    'lookupTable' => $variable['lookup_table'],
+                    'lookupTable' => $this->getValuesToAdd($variable['lookup_table'], $source),
                 ));
             } catch (EntityRecursionException $e) {
                 throw new \Exception(Piwik::translate('TagManager_EntityRecursionExceptionForVariable', array($variable['name'] . '(' . $variable['type'] . ')')));
@@ -335,8 +336,8 @@ class Import
                 'type' => $trigger['type'],
                 'name' => $name,
                 'description' => $trigger['description'],
-                'parameters' => $trigger['parameters'],
-                'conditions' => $trigger['conditions'],
+                'parameters' => $this->getValuesToAdd($trigger['parameters'], $source),
+                'conditions' => $this->getValuesToAdd($trigger['conditions'], $source),
             ));
 
             $idTriggerMapping[$trigger['idtrigger']] = $idTrigger;
@@ -369,7 +370,7 @@ class Import
                 'type' => $tag['type'],
                 'name' => $name,
                 'description' => $tag['description'],
-                'parameters' => $tag['parameters'],
+                'parameters' => $this->getValuesToAdd($tag['parameters'], $source),
                 'fireTriggerIds' => $fireTriggerIds,
                 'blockTriggerIds' => $blockTriggerIds,
                 'fireLimit' => $tag['fire_limit'],
@@ -409,6 +410,30 @@ class Import
 
         $item = Piwik::translate($itemTranslationKey, $savedName);
         throw new Exception(Piwik::translate($this->getDuplicateNamesTranslationKey($source), $item));
+    }
+
+    /**
+     * The API decodes HTML entities in parameters, conditions and lookup tables, as it expects them from a request,
+     * which encodes them. A value read from the database is encoded, so it is saved exactly as it is, as its name is
+     * and as a reference to a variable has to be to keep matching that name.
+     *
+     * @param mixed $values
+     * @return mixed
+     */
+    private function getValuesToAdd($values, string $source)
+    {
+        if ($source === self::SOURCE_FILE) {
+            return $values;
+        }
+        if (is_string($values)) {
+            return htmlspecialchars($values, Common::HTML_ENCODING_QUOTE_STYLE, 'UTF-8');
+        }
+        if (is_array($values)) {
+            foreach ($values as $key => $value) {
+                $values[$key] = $this->getValuesToAdd($value, $source);
+            }
+        }
+        return $values;
     }
 
     /**

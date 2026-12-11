@@ -68,6 +68,11 @@ class WebContextTest extends IntegrationTestCase
     private $api;
 
     /**
+     * @var string
+     */
+    private $largeVariableContainer;
+
+    /**
      * How often a variable was looked up by name
      * @var int
      */
@@ -582,22 +587,38 @@ class WebContextTest extends IntegrationTestCase
         $this->fail('An expected exception has not been thrown');
     }
 
-    public function test_addContainerVariable_countsVariablesExpandedIntoACustomJsFunction()
+    /**
+     * @dataProvider getLargeVariableReferences
+     */
+    public function test_addContainerVariable_countsTheDefinitionOfAVariableExpandedIntoACustomJsFunction(string $name, string $reference)
     {
-        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
-        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
-        $refusedLevel = $this->addNestedVariablesUntilRefused($idContainer, $idContainerVersion);
+        $idContainerVersion = $this->addContainerWithLargeVariable($name);
 
+        // the variable is defined once more for the function, which makes the container too large
         $this->expectException(ContainerTooLargeException::class);
-        $this->api->addContainerVariable(
-            $this->idSite,
-            $idContainer,
-            $idContainerVersion,
-            CustomJsFunctionVariable::ID,
-            'Large',
-            // the extra brace would hide the macro from a parser, but the context still replaces the {{...}} inside it
-            ['jsFunction' => 'function () { return ' . str_repeat('"{{{Nested' . ($refusedLevel - 1) . '}}}" + ', self::NESTED_REFERENCES) . '""; }']
-        );
+        $this->api->addContainerVariable($this->idSite, $this->largeVariableContainer, $idContainerVersion, CustomJsFunctionVariable::ID, 'Expanded', ['jsFunction' => 'function () { return ' . $reference . '; }']);
+    }
+
+    /**
+     * @dataProvider getLargeVariableReferences
+     */
+    public function test_addContainerVariable_countsAVariableExpandedIntoACustomJsFunctionOnlyOnce(string $name, string $reference)
+    {
+        Config::getInstance()->TagManager = ['max_container_size' => '150000'];
+        $idContainerVersion = $this->addContainerWithLargeVariable($name);
+
+        // each further use is a call by the variable's index, where a copy of the variable each would be far too large
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->largeVariableContainer, $idContainerVersion, CustomJsFunctionVariable::ID, 'Expanded', ['jsFunction' => 'function () { return ' . str_repeat($reference . ' + ', 200) . '""; }']);
+
+        $this->assertNotEmpty($idVariable);
+    }
+
+    public function getLargeVariableReferences(): array
+    {
+        return [
+            'name' => ['Large', '{{Large}}'],
+            'name with a brace' => ['Large}', '"{{Large}}}"'],
+        ];
     }
 
     /**
@@ -854,24 +875,6 @@ class WebContextTest extends IntegrationTestCase
 
             StaticContainer::get(VariablesDao::class)->deleteContainerVariable($this->idSite, $idVersions[$failing], $tooLarge, '2020-01-02 00:00:00');
         }
-    }
-
-    public function test_addContainerVariable_countsVariablesWithABraceInTheirNameExpandedIntoACustomJsFunction()
-    {
-        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
-        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
-        $refusedLevel = $this->addNestedVariablesUntilRefused($idContainer, $idContainerVersion);
-        $this->api->addContainerVariable($this->idSite, $idContainer, $idContainerVersion, MatomoConfigurationVariable::ID, 'Large}', $this->getNestedVariableParameters($refusedLevel - 1));
-
-        $this->expectException(ContainerTooLargeException::class);
-        $this->api->addContainerVariable(
-            $this->idSite,
-            $idContainer,
-            $idContainerVersion,
-            CustomJsFunctionVariable::ID,
-            'Expanded',
-            ['jsFunction' => 'function () { return ' . str_repeat('"{{Large}}}" + ', self::NESTED_REFERENCES) . '""; }']
-        );
     }
 
     public function test_copyTag_refusesACopyThatMakesTheDestinationTooLargeAndCopiesNothing()
@@ -1385,22 +1388,36 @@ class WebContextTest extends IntegrationTestCase
 
     public function test_updateContainerVariable_leavesTheStoredVariableUntouchedWhenRefused()
     {
-        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
-        $idContainerVersion = $this->getContainerDraftVersion($idContainer);
-        $refusedLevel = $this->addNestedVariablesUntilRefused($idContainer, $idContainerVersion);
+        $idContainerVersion = $this->addContainerWithLargeVariable('Large');
         $dao = StaticContainer::get(VariablesDao::class);
         $idVariable = $dao->createVariable($this->idSite, $idContainerVersion, CustomJsFunctionVariable::ID, 'Small', ['jsFunction' => 'function () { return 1; }'], false, [], '2020-01-01 00:00:00');
         $stored = $dao->getContainerVariable($this->idSite, $idContainerVersion, $idVariable);
 
         try {
-            $jsFunction = 'function () { return ' . str_repeat('"{{Nested' . ($refusedLevel - 1) . '}}" + ', self::NESTED_REFERENCES) . '""; }';
-            $this->api->updateContainerVariable($this->idSite, $idContainer, $idContainerVersion, $idVariable, 'Large', ['jsFunction' => $jsFunction]);
+            $this->api->updateContainerVariable($this->idSite, $this->largeVariableContainer, $idContainerVersion, $idVariable, 'Expanded', ['jsFunction' => 'function () { return {{Large}}; }']);
             $this->fail('An expected exception has not been thrown');
         } catch (ContainerTooLargeException $e) {
             // refused
         }
 
         $this->assertSame($stored, $dao->getContainerVariable($this->idSite, $idContainerVersion, $idVariable));
+    }
+
+    /**
+     * Adds a container whose draft holds a constant of 40000 characters, under a limit of 70000 unless one is set
+     *
+     * @return int the draft version id; the container id is in largeVariableContainer
+     */
+    private function addContainerWithLargeVariable(string $name): int
+    {
+        if (empty(Config::getInstance()->TagManager['max_container_size'])) {
+            Config::getInstance()->TagManager = ['max_container_size' => '70000'];
+        }
+        $this->largeVariableContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idContainerVersion = $this->getContainerDraftVersion($this->largeVariableContainer);
+        // stored without the API, as the API limits a constant to a shorter value
+        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idContainerVersion, 'Constant', $name, ['constantValue' => str_repeat('x', 40000)], false, [], '2020-01-01 00:00:00');
+        return $idContainerVersion;
     }
 
     /**
@@ -1581,6 +1598,75 @@ class WebContextTest extends IntegrationTestCase
         }
 
         $this->assertSame([$name], $this->getContainerContents($idContainer, $idDraftVersion)['variables']);
+    }
+
+    /**
+     * @dataProvider getPathsKeepingStoredValues
+     */
+    public function test_keepsStoredReferencesToAVariableAsTheyAre(string $path)
+    {
+        $name = 'Amp&amp;';
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idDraftVersion = $this->getContainerDraftVersion($idContainer);
+        // stored without the API, as data written before its input handling was in place can be
+        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idDraftVersion, 'Constant', $name, ['constantValue' => 'x &amp; y'], false, [], '2020-01-01 00:00:00');
+        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idDraftVersion, CustomJsFunctionVariable::ID, 'Function', ['jsFunction' => 'function () { return {{' . $name . '}}; }'], false, [], '2020-01-01 00:00:00');
+        $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $idDraftVersion, PageViewTrigger::ID, 'Trigger', [], [['comparison' => 'equals', 'actual' => $name, 'expected' => 'x']], '2020-01-01 00:00:00');
+        StaticContainer::get(TagsDao::class)->createTag($this->idSite, $idDraftVersion, CustomHtmlTag::ID, 'Tag', ['customHtml' => '<p>{{' . $name . '}}</p>', 'htmlPosition' => 'bodyEnd'], [$idTrigger], [], 'unlimited', 0, 999, null, null, '2020-01-01 00:00:00');
+        $expected = $this->getStoredValues($this->api->exportContainerVersion($this->idSite, $idContainer));
+
+        if ($path === 'version') {
+            $idVersion = $this->api->createContainerVersion($this->idSite, $idContainer, 'v1');
+            $exported = $this->api->exportContainerVersion($this->idSite, $idContainer, $idVersion);
+        } elseif ($path === 'copy') {
+            $idCopy = StaticContainer::get(Container::class)->copyContainer($this->idSite, $idContainer);
+            $exported = $this->api->exportContainerVersion($this->idSite, $idCopy);
+        } else {
+            try {
+                // fails on the tag without a fire trigger after the draft was emptied, so the draft is restored
+                $this->api->importContainerVersion(json_encode(['context' => WebContext::ID, 'tags' => [array_merge($this->api->exportContainerVersion($this->idSite, $idContainer)['tags'][0], ['fire_trigger_ids' => []])], 'triggers' => [], 'variables' => []]), $this->idSite, $idContainer);
+                $this->fail('An expected exception has not been raised');
+            } catch (\Exception $e) {
+                $this->assertStringStartsWith('Fire Trigger: A value needs to be provided.', $e->getMessage());
+            }
+            $exported = $this->api->exportContainerVersion($this->idSite, $idContainer);
+        }
+
+        $this->assertSame($expected, $this->getStoredValues($exported));
+    }
+
+    public function test_importContainerVersion_keepsPercentSequencesInTheVariableNamesOfAFile()
+    {
+        $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
+        $idDraftVersion = $this->getContainerDraftVersion($idContainer);
+        // the API decodes a name once when it is added, so this one is saved as Pct%41
+        $this->api->addContainerVariable($this->idSite, $idContainer, $idDraftVersion, 'Constant', 'Pct%2541', ['constantValue' => 'x']);
+        $file = json_encode($this->api->exportContainerVersion($this->idSite, $idContainer));
+
+        $this->api->importContainerVersion($file, $this->idSite, $idContainer);
+
+        $this->assertSame(['Pct%41'], $this->getContainerContents($idContainer, $idDraftVersion)['variables']);
+    }
+
+    public function getPathsKeepingStoredValues(): array
+    {
+        return [
+            'creating a version' => ['version'],
+            'copying a container' => ['copy'],
+            'restoring the draft' => ['restore'],
+        ];
+    }
+
+    private function getStoredValues(array $exported): array
+    {
+        $values = [];
+        foreach (['variables', 'triggers', 'tags'] as $type) {
+            foreach ($exported[$type] as $entity) {
+                $values[$type][$entity['name']] = [$entity['parameters'], $entity['conditions'] ?? null];
+            }
+            ksort($values[$type]);
+        }
+        return $values;
     }
 
     public function getStoredVariableNamesKeptByVersions(): array

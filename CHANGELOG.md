@@ -7,7 +7,7 @@
 * Changing the tags, triggers and variables of a container version other than the draft now requires the capability to use custom templates, as renaming or publishing that version already did
 * Adding a variable, or renaming one, to a name that a Custom HTML tag or a Custom JavaScript or Custom Request Processing variable already references now requires the capability to use custom templates, as renaming a referenced variable already did
 * A `{{variable}}` in a Custom JavaScript or Custom Request Processing function is now expanded to a reference to the variable instead of a copy of its definition, so the code around it stays exactly as written. Variables whose name contains `{{` or `}}` are no longer expanded in these functions
-* Creating a container version, copying a container and restoring a draft now keep variable names exactly as they are, instead of decoding `%` sequences, `+` and HTML entities in them again or trimming them
+* Creating a container version, copying a container and restoring a draft now keep variable names and the values of tags, triggers and variables exactly as they are, instead of decoding `%` sequences, `+` and HTML entities in them again or trimming the names. Importing a file no longer decodes `%` sequences and `+` in variable names
 * The Custom HTML tag and the Custom JavaScript and Custom Request Processing variables now use a code editor with syntax highlighting, line numbers, search, syntax warnings and variable autocomplete
 * When a site has more than one container, Tag Manager now opens the container you last worked in instead of the Manage Containers page
 * Added OpenAI Ads, Microsoft Ads UET Conversion, TikTok, Pinterest, Snapchat, X, Reddit and HubSpot tags
