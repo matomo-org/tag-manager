@@ -280,7 +280,7 @@
 						<description>Track only when user gave tracking consent. In a consent screen you need to call &quot;window._paq=window._paq||[];window._paq.push(['rememberConsentGiven']);&quot; when the user gives consent.</description>
 						<inlineHelp />
 						<introduction />
-						<condition>!requireCookieConsent &amp;&amp; !disableCookies</condition>
+						<condition>!requireCookieConsent &amp;&amp; !disableCookies &amp;&amp; !requireConsentForRestrictedData</condition>
 						<fullWidth>0</fullWidth>
 					</row>
 					<row>
@@ -297,6 +297,22 @@
 						<inlineHelp />
 						<introduction />
 						<condition>!requireConsent &amp;&amp; !disableCookies</condition>
+						<fullWidth>0</fullWidth>
+					</row>
+					<row>
+						<name>requireConsentForRestrictedData</name>
+						<title>Require consent for data restricted by a compliance policy</title>
+						<value>0</value>
+						<defaultValue>0</defaultValue>
+						<type>boolean</type>
+						<uiControl>checkbox</uiControl>
+						<uiControlAttributes>
+						</uiControlAttributes>
+						<availableValues />
+						<description>For a site measuring under a compliance exemption. Every visitor is measured, and the data the enforced compliance policy withholds - campaign parameters, referrer detail and the User ID - is collected only for visitors who consent. Your cookie settings are not changed: also select &quot;Require cookie consent&quot; if your exemption does not cover the cookies Matomo uses. Requires Hybrid Tracking to be turned on for the site.</description>
+						<inlineHelp>In a consent screen you need to call &quot;window._paq=window._paq||[];window._paq.push(['rememberConsentGiven']);&quot; when the user gives consent. The consent is remembered only once cookies are allowed: with &quot;Require cookie consent&quot;, call rememberCookieConsentGiven before rememberConsentGiven when the user accepts both. Until cookies are allowed, or with &quot;Disable cookies&quot;, call setConsentGiven on every page view instead.</inlineHelp>
+						<introduction />
+						<condition>!requireConsent</condition>
 						<fullWidth>0</fullWidth>
 					</row>
 					<row>

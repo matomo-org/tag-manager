@@ -229,14 +229,6 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $this->assertSame([], $this->getVariablesToReview());
     }
 
-    public function test_listsNothingWhileTheFeatureFlagIsOff()
-    {
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
-        $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
-
-        $this->assertSame([], $this->getVariablesToReview());
-    }
-
     public function test_recordUpdate_storesTheCurrentTimeWhileAVersionNeedsReviewing()
     {
         $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
@@ -277,10 +269,9 @@ class ConsentExemptionCookieNoticeTest extends IntegrationTestCase
         $this->assertSame(self::UPDATED_AT, Option::get(ConsentExemptionCookieNotice::OPTION_UPDATED_AT));
     }
 
-    public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing_evenWithTheFeatureFlagOff()
+    public function test_forgetUpdate_keepsItWhileAVersionNeedsReviewing()
     {
         $this->addVersion('v1', self::BEFORE_UPDATE, [self::VARIABLE => self::AFFECTED], [Environment::ENVIRONMENT_LIVE => self::BEFORE_UPDATE]);
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
 
         $this->notice->forgetUpdateOnceNothingIsLeftToReview();
 

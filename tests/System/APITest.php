@@ -495,3 +495,8 @@ class APITest extends SystemTestCase
 }
 
 APITest::$fixture = new TagManagerFixture();
+// the expected files include the consent-exemption option, which is only offered while the hybrid
+// tracking feature is on. Set for the API requests sent over HTTP as well.
+APITest::$fixture->extraTestEnvVars = [
+    'configOverride' => ['FeatureFlags' => ['HybridTracking_feature' => 'enabled']],
+];

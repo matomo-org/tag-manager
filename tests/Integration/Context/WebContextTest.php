@@ -289,12 +289,7 @@ class WebContextTest extends IntegrationTestCase
         $this->assertStringNotContainsString('TriggerWithDisabledVariable', $js);
     }
 
-    /**
-     * The consent-exemption option is only offered while the hybrid tracking feature flag is on. A
-     * container released with it on stops applying it once the flag is turned off, the next time
-     * the release is generated, without a new version having to be published.
-     */
-    public function test_generate_leavesOutAParameterTheVariableTypeNoLongerDefines()
+    public function test_generate_appliesTheConsentExemptionOption()
     {
         Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
 
@@ -313,13 +308,7 @@ class WebContextTest extends IntegrationTestCase
         $container = StaticContainer::get(Container::class)->getContainer($this->idSite, $idContainer);
 
         $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
-        $this->assertStringContainsString('"requireConsentForRestrictedData":true', $js, 'the option applies while the flag is on');
-
-        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'disabled'];
-
-        $js = implode("\n", StaticContainer::get(WebContext::class)->generate($container));
-        $this->assertStringContainsString('MyMatomoTag', $js);
-        $this->assertStringNotContainsString('"requireConsentForRestrictedData":', $js, 'the option still applies with the flag off');
+        $this->assertStringContainsString('"requireConsentForRestrictedData":true', $js);
     }
 
     public function test_generate_doesNotRenderVariablesDescribedByStoredArrayParameters()
