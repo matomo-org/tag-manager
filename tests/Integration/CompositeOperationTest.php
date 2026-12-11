@@ -10,7 +10,7 @@
 namespace Piwik\Plugins\TagManager\tests\Integration;
 
 use Piwik\API\Request;
-use Piwik\DI;
+use Piwik\Piwik;
 use Piwik\Plugins\TagManager\API\CompositeOperation;
 use Piwik\Plugins\TagManager\Template\Trigger\PageViewTrigger;
 use Piwik\Plugins\TagManager\tests\Framework\TestCase\IntegrationTestCase;
@@ -51,6 +51,12 @@ class CompositeOperationTest extends IntegrationTestCase
         $this->idSite = Fixture::createWebsite('2018-01-01 00:00:00');
         $this->idContainer = $this->createDefaultContainer();
         $this->triggerCalls = [];
+
+        $recordTriggerCall = function () {
+            $this->triggerCalls[] = CompositeOperation::isRunning();
+        };
+        Piwik::addAction('API.TagManager.addContainerTrigger.end', $recordTriggerCall);
+        Piwik::addAction('API.TagManager.deleteContainerTrigger.end', $recordTriggerCall);
     }
 
     public function testACallMadeDirectlyIsNotPartOfACompositeOperation()
@@ -142,16 +148,8 @@ class CompositeOperationTest extends IntegrationTestCase
 
     public function provideContainerConfig()
     {
-        $recordTriggerCall = DI::value(function () {
-            $this->triggerCalls[] = CompositeOperation::isRunning();
-        });
-
         return [
             'Piwik\Access' => new FakeAccess(),
-            'observers.global' => DI::add([
-                ['API.TagManager.addContainerTrigger.end', $recordTriggerCall],
-                ['API.TagManager.deleteContainerTrigger.end', $recordTriggerCall],
-            ]),
         ];
     }
 
