@@ -1238,6 +1238,29 @@ class APITest extends IntegrationTestCase
         $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'REFERENCEDVAR', ['constantValue' => 'x']);
     }
 
+    /**
+     * @dataProvider getReferencesWithWhitespaceInsideTheBraces
+     */
+    public function test_addContainerVariable_needsCustomTemplatesCapabilityForANameACustomHtmlTagReferencesWithWhitespace(string $reference)
+    {
+        // a Custom HTML tag trims the text between the braces, so this refers to the variable too
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomHtmlTag::ID, $reference);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+    }
+
+    public function getReferencesWithWhitespaceInsideTheBraces(): array
+    {
+        return [
+            'spaces' => ['{{ ReferencedVar }}'],
+            'tab and line break' => ["{{\tReferencedVar\n}}"],
+        ];
+    }
+
     public function test_addContainerVariable_allowsANameNoCustomTemplateReferencesWithoutCustomTemplatesCapability()
     {
         $this->addCustomTemplateReferencing('ReferencedVar', CustomJsFunctionVariable::ID);
@@ -1319,10 +1342,10 @@ class APITest extends IntegrationTestCase
     /**
      * Adds, as super user, a custom template of the given type whose body references {{$variableName}}
      */
-    private function addCustomTemplateReferencing(string $variableName, string $bodyType): void
+    private function addCustomTemplateReferencing(string $variableName, string $bodyType, ?string $reference = null): void
     {
         $this->setSuperUser();
-        $reference = '{{' . $variableName . '}}';
+        $reference = $reference ?? '{{' . $variableName . '}}';
         if ($bodyType === CustomHtmlTag::ID) {
             $idTrigger = $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, WindowLoadedTrigger::ID, 'ReferencingTrigger');
             $this->api->addContainerTag($this->idSite, $this->idContainer, $this->idContainerDraftVersion, CustomHtmlTag::ID, 'ReferencingTag', ['customHtml' => '<p>' . $reference . '</p>'], [$idTrigger]);

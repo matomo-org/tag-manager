@@ -288,20 +288,23 @@ class Variable extends BaseModel
             return;
         }
 
-        $varNameTemplate = $this->convertVariableNameToTemplateVar($varName);
+        // a Custom HTML tag trims the text between the braces, and names are looked up case-insensitively, so a
+        // reference with spaces inside the braces or in another case refers to the variable too
+        $whitespace = '[ \t\n\r\0\x0B]*';
+        $referencePattern = '/\{\{' . $whitespace . preg_quote(trim($varName), '/') . $whitespace . '\}\}/iu';
 
         $tags = $this->tag->getContainerTags($idSite, $idContainerVersion);
         $variables = $this->getContainerVariables($idSite, $idContainerVersion);
 
         foreach (array_merge($tags, $variables) as $entity) {
-            if ($this->referenceIsInsideCustomTemplateBody($entity, $varNameTemplate)) {
+            if ($this->referenceIsInsideCustomTemplateBody($entity, $referencePattern)) {
                 $accessValidator->checkUseCustomTemplatesCapability($idSite);
                 return;
             }
         }
     }
 
-    private function referenceIsInsideCustomTemplateBody(array $entity, string $oldVarNameTemplate): bool
+    private function referenceIsInsideCustomTemplateBody(array $entity, string $referencePattern): bool
     {
         $type = isset($entity['type']) ? $entity['type'] : '';
 
@@ -315,8 +318,8 @@ class Variable extends BaseModel
 
         return isset($entity['parameters'][$bodyParam])
             && is_string($entity['parameters'][$bodyParam])
-            // names are looked up case-insensitively, so a reference in another case refers to the variable too
-            && mb_stripos($entity['parameters'][$bodyParam], $oldVarNameTemplate) !== false;
+            // a body the pattern cannot be matched against counts as a reference
+            && preg_match($referencePattern, $entity['parameters'][$bodyParam]) !== 0;
     }
 
     private function replaceVariableNameInParameters($entity, $oldVarName, $newVarName)

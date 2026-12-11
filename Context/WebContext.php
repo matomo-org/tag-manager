@@ -34,9 +34,6 @@ class WebContext extends BaseContext
 {
     public const ID = 'web';
 
-    // defined in the container's closure, which every template shares, and called where a custom function has a macro
-    private const MACRO_VARIABLE_FUNCTION = 'TagManagerMacroVariable';
-
     /**
      * @var JavaScriptTagManagerLoader
      */
