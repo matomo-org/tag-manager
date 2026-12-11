@@ -34,6 +34,9 @@ class WebContext extends BaseContext
 {
     public const ID = 'web';
 
+    // defined in the container's closure, which every template shares, and called where a custom function has a macro
+    private const MACRO_VARIABLE_FUNCTION = 'TagManagerMacroVariable';
+
     /**
      * @var JavaScriptTagManagerLoader
      */
@@ -135,6 +138,7 @@ class WebContext extends BaseContext
             }
             $replaceMacros = array();
             $variableTemplates = ['keys' => [], 'values' => []];
+            $macroVariables = [];
 
             foreach ($containerJs['tags'] as &$tag) {
                 $tag['Tag'] = $this->templateLocator->loadTagTemplate($tag, self::ID);
@@ -165,9 +169,13 @@ class WebContext extends BaseContext
             foreach ($containerJs['variables'] as $variableKey => &$variable) {
                 $variable['Variable'] = $this->templateLocator->loadVariableTemplate($variable, self::ID);
                 $variable['parameters'] = $this->addVariableTemplateToParameters($variable['parameters']);
-                if (!empty($variable['parameters'])) {
+                if (!empty($variable['parameters']) && self::isMacroName((string) $variable['name'])) {
+                    // the function gets only a reference, so no stored text is written into its code, whatever
+                    // context (a string, a template literal) the macro sits in
+                    $index = count($macroVariables);
+                    $macroVariables[$index] = json_encode($variable) ?: 'null';
                     $variableTemplates['keys'][] = '{{' . $variable['name'] . '}}';
-                    $variableTemplates['values'][] = 'TagManager._buildVariable(' . json_encode($variable) . ", parameters.get('container')).get()";
+                    $variableTemplates['values'][] = self::MACRO_VARIABLE_FUNCTION . '(' . $index . ', parameters, TagManager)';
                 }
                 if (!empty($variable['parameters']['jsFunction']) && strpos($variable['parameters']['jsFunction'], '{{') !== false) {
                     $replaceMacros[] = ['key' => $variableKey, 'methodName' => $variable['Variable']];
@@ -207,7 +215,9 @@ class WebContext extends BaseContext
 
             $initContainer = '(function(){';
             $initContainer .= "\nvar Templates = {};\n";
-            foreach ($this->templateLocator->getLoadedTemplates() as $methodName => $template) {
+            $templates = $this->templateLocator->getLoadedTemplates();
+            $initContainer .= $this->getMacroVariablesJs($macroVariables, $templates);
+            foreach ($templates as $methodName => $template) {
                 $initContainer .= sprintf("Templates['%s'] = %s \n", $methodName, $template);
             }
             $initContainer .= 'window.MatomoTagManager.addContainer(' . json_encode($containerJs, $jsonOptions) . ', Templates);})()';
@@ -226,6 +236,36 @@ class WebContext extends BaseContext
         }
 
         return $filesCreated;
+    }
+
+    /**
+     * Defines the variables that the expanded custom functions of these templates reference
+     *
+     * @param array<int, string> $macroVariables the JSON of each variable a macro can expand to, by index
+     * @param array<string, string> $templates
+     */
+    private function getMacroVariablesJs(array $macroVariables, array $templates): string
+    {
+        $pattern = '/' . self::MACRO_VARIABLE_FUNCTION . '\((\d+), parameters, TagManager\)/';
+        $used = [];
+        foreach ($templates as $template) {
+            if (preg_match_all($pattern, $template, $matches)) {
+                foreach ($matches[1] as $index) {
+                    if (isset($macroVariables[(int) $index])) {
+                        $used[(int) $index] = $index . ':' . $macroVariables[(int) $index];
+                    }
+                }
+            }
+        }
+
+        if (empty($used)) {
+            return '';
+        }
+
+        ksort($used);
+        return 'var ' . self::MACRO_VARIABLE_FUNCTION . 's = {' . implode(',', $used) . "};\n"
+            . 'function ' . self::MACRO_VARIABLE_FUNCTION . '(index, parameters, TagManager) { return TagManager._buildVariable('
+            . self::MACRO_VARIABLE_FUNCTION . "s[index], parameters.get('container')).get(); }\n";
     }
 
     private function addPreviewCode($baseJs, $hasPreviewRelease, $isPreviewRelease, $container)

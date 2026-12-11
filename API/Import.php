@@ -300,6 +300,11 @@ class Import
 
         foreach ($ecv['variables'] as $variable) {
             $name = $this->getNameToAdd($this->variables, 'TagManager_NamedVariable', $source, $idSite, $idContainerVersion, $variable['name'], $renamed);
+            // a name read from the database is saved as it is; one from a file, or a new unique name, as the API saves
+            // a name that is typed in
+            if ($source === self::SOURCE_FILE || $name !== $variable['name']) {
+                $name = $this->getNameAsSaved($name);
+            }
 
             try {
                 Request::processRequest('TagManager.addContainerVariable', array(
@@ -307,7 +312,8 @@ class Import
                     'idContainer' => $idContainer,
                     'idContainerVersion' => $idContainerVersion,
                     'type' => $variable['type'],
-                    'name' => $name,
+                    // encoded, as the API decodes entities, trims and URL-decodes a variable name
+                    'name' => rawurlencode($name),
                     'description' => $variable['description'],
                     'parameters' => $variable['parameters'],
                     'defaultValue' => $variable['default_value'],

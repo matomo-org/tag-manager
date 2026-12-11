@@ -1205,6 +1205,164 @@ class APITest extends IntegrationTestCase
         $this->api->publishContainerVersion($this->idSite, $this->idContainer, $idVersion, Environment::ENVIRONMENT_LIVE);
     }
 
+    /**
+     * @dataProvider getCustomTemplateBodies
+     */
+    public function test_addContainerVariable_needsCustomTemplatesCapabilityForANameACustomTemplateReferences(string $bodyType)
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', $bodyType);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        FakeAccess::$idSitesCapabilities = array(PublishLiveContainer::ID => array($this->idSite));
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+    }
+
+    /**
+     * @dataProvider getCustomTemplateBodies
+     */
+    public function test_updateContainerVariable_needsCustomTemplatesCapabilityToRenameToANameACustomTemplateReferences(string $bodyType)
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', $bodyType);
+        $this->setWriteUser();
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'UnreferencedVar', ['constantValue' => 'x']);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->api->updateContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, $idVariable, 'ReferencedVar', ['constantValue' => 'x']);
+    }
+
+    public function test_updateContainerVariable_needsCustomTemplatesCapabilityToRenameAVariableACustomRequestProcessingReferences()
+    {
+        $this->setSuperUser();
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+        $this->addCustomTemplateReferencing('ReferencedVar', 'CustomRequestProcessing');
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        $this->api->updateContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, $idVariable, 'RenamedVar', ['constantValue' => 'x']);
+    }
+
+    public function test_addContainerVariable_needsCustomTemplatesCapabilityForANameACustomTemplateReferencesInAnotherCase()
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomHtmlTag::ID);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'REFERENCEDVAR', ['constantValue' => 'x']);
+    }
+
+    public function test_addContainerVariable_allowsANameNoCustomTemplateReferencesWithoutCustomTemplatesCapability()
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomJsFunctionVariable::ID);
+
+        $this->setWriteUser();
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'UnreferencedVar', ['constantValue' => 'x']);
+        $this->assertNotEmpty($idVariable);
+    }
+
+    /**
+     * @dataProvider getUsersAllowedToUseCustomTemplates
+     */
+    public function test_addContainerVariable_allowsANameACustomTemplateReferencesWithCustomTemplatesCapability(string $setUser)
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomJsFunctionVariable::ID);
+
+        $this->$setUser();
+        if ($setUser !== 'setSuperUser') {
+            FakeAccess::$idSitesCapabilities = array(UseCustomTemplates::ID => array($this->idSite));
+        }
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+        $this->assertNotEmpty($idVariable);
+    }
+
+    public function getUsersAllowedToUseCustomTemplates(): array
+    {
+        return [
+            'write user with the capability' => ['setWriteUser'],
+            'admin with the capability' => ['setAdminUser'],
+            'super user' => ['setSuperUser'],
+        ];
+    }
+
+    /**
+     * @dataProvider getUsersWithoutWriteAccess
+     */
+    public function test_addContainerVariable_refusesANameACustomTemplateReferencesWithoutWriteAccess(string $setUser)
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomJsFunctionVariable::ID);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+
+        $this->$setUser();
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+    }
+
+    public function getUsersWithoutWriteAccess(): array
+    {
+        return [
+            'anonymous' => ['setAnonymousUser'],
+            'view user' => ['setUser'],
+            'write user of another site' => ['setWriteUserOfAnotherSite'],
+        ];
+    }
+
+    public function test_createContainerVersion_keepsAVariableACustomTemplateReferencesWithoutCustomTemplatesCapability()
+    {
+        $this->addCustomTemplateReferencing('ReferencedVar', CustomJsFunctionVariable::ID);
+        $this->setSuperUser();
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'ReferencedVar', ['constantValue' => 'x']);
+
+        $this->setWriteUser();
+        FakeAccess::$idSitesCapabilities = array(PublishLiveContainer::ID => array($this->idSite));
+        $idVersion = $this->api->createContainerVersion($this->idSite, $this->idContainer, 'v with referenced variable');
+
+        $names = array_column($this->api->getContainerVariables($this->idSite, $this->idContainer, $idVersion), 'name');
+        $this->assertContains('ReferencedVar', $names);
+    }
+
+    public function getCustomTemplateBodies(): array
+    {
+        return [
+            'custom JS function' => [CustomJsFunctionVariable::ID],
+            'custom request processing' => ['CustomRequestProcessing'],
+            'custom HTML' => [CustomHtmlTag::ID],
+        ];
+    }
+
+    /**
+     * Adds, as super user, a custom template of the given type whose body references {{$variableName}}
+     */
+    private function addCustomTemplateReferencing(string $variableName, string $bodyType): void
+    {
+        $this->setSuperUser();
+        $reference = '{{' . $variableName . '}}';
+        if ($bodyType === CustomHtmlTag::ID) {
+            $idTrigger = $this->api->addContainerTrigger($this->idSite, $this->idContainer, $this->idContainerDraftVersion, WindowLoadedTrigger::ID, 'ReferencingTrigger');
+            $this->api->addContainerTag($this->idSite, $this->idContainer, $this->idContainerDraftVersion, CustomHtmlTag::ID, 'ReferencingTag', ['customHtml' => '<p>' . $reference . '</p>'], [$idTrigger]);
+            return;
+        }
+
+        $functionStart = $bodyType === CustomJsFunctionVariable::ID ? 'function () {' : 'function(request){';
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, $bodyType, 'ReferencingVariable', ['jsFunction' => $functionStart . ' return ' . $reference . '; }']);
+    }
+
+    protected function setWriteUserOfAnotherSite()
+    {
+        FakeAccess::clearAccess(false);
+        FakeAccess::$identity = 'testUser';
+        FakeAccess::$idSitesView = array();
+        FakeAccess::$idSitesWrite = array(1, 3);
+        FakeAccess::$idSitesAdmin = array();
+    }
+
     public function test_updateContainerTag_shouldFailWhenNotHavingViewPermissions()
     {
         $this->expectException(\Piwik\NoAccessException::class);

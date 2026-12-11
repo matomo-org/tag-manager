@@ -82,6 +82,7 @@ class Variable extends BaseModel
         $createdDate = $this->getCurrentDateTime();
         $parameters = $this->formatParameters($type, $parameters);
         $this->checkWriteCapabilityForContainerVersion($idSite, $idContainerVersion);
+        $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $name);
         return $this->dao->createVariable($idSite, $idContainerVersion, $type, $name, $parameters, $defaultValue, $lookupTable, $createdDate, $description);
     }
 
@@ -91,7 +92,8 @@ class Variable extends BaseModel
         $variable = $this->dao->getContainerVariable($idSite, $idContainerVersion, $idVariable);
         if (!empty($variable)) {
             if ($variable['name'] !== $name) {
-                $this->checkRenameCanRewriteCustomTemplateReferences($idSite, $idContainerVersion, $variable['name']);
+                $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $variable['name']);
+                $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $name);
             }
 
             $parameters = $this->formatParameters($variable['type'], $parameters);
@@ -289,16 +291,25 @@ class Variable extends BaseModel
         }
     }
 
-    private function checkRenameCanRewriteCustomTemplateReferences($idSite, $idContainerVersion, $oldVarName): void
+    /**
+     * A custom template body that references the variable by name changes what it does when a variable gets or loses
+     * that name, so this needs the capability to use custom templates
+     */
+    private function checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $varName): void
     {
-        $oldVarNameTemplate = $this->convertVariableNameToTemplateVar($oldVarName);
+        $accessValidator = StaticContainer::get(AccessValidator::class);
+        if ($accessValidator->hasUseCustomTemplatesCapability($idSite)) {
+            return;
+        }
+
+        $varNameTemplate = $this->convertVariableNameToTemplateVar($varName);
 
         $tags = $this->tag->getContainerTags($idSite, $idContainerVersion);
         $variables = $this->getContainerVariables($idSite, $idContainerVersion);
 
         foreach (array_merge($tags, $variables) as $entity) {
-            if ($this->referenceIsInsideCustomTemplateBody($entity, $oldVarNameTemplate)) {
-                StaticContainer::get(AccessValidator::class)->checkUseCustomTemplatesCapability($idSite);
+            if ($this->referenceIsInsideCustomTemplateBody($entity, $varNameTemplate)) {
+                $accessValidator->checkUseCustomTemplatesCapability($idSite);
                 return;
             }
         }
@@ -308,7 +319,7 @@ class Variable extends BaseModel
     {
         $type = isset($entity['type']) ? $entity['type'] : '';
 
-        if ($type === 'CustomJsFunction') {
+        if ($type === 'CustomJsFunction' || $type === 'CustomRequestProcessing') {
             $bodyParam = 'jsFunction';
         } elseif ($type === 'CustomHtml') {
             $bodyParam = 'customHtml';
@@ -318,7 +329,8 @@ class Variable extends BaseModel
 
         return isset($entity['parameters'][$bodyParam])
             && is_string($entity['parameters'][$bodyParam])
-            && strpos($entity['parameters'][$bodyParam], $oldVarNameTemplate) !== false;
+            // names are looked up case-insensitively, so a reference in another case refers to the variable too
+            && mb_stripos($entity['parameters'][$bodyParam], $oldVarNameTemplate) !== false;
     }
 
     private function replaceVariableNameInParameters($entity, $oldVarName, $newVarName)

@@ -312,6 +312,15 @@ abstract class BaseContext
     }
 
     /**
+     * Whether {{name}} is expanded in a custom JS function: only names without {{ and }}, so that each macro ends at
+     * the first closing braces after its opening ones
+     */
+    protected static function isMacroName(string $name): bool
+    {
+        return strpos($name, '{{') === false && strpos($name, '}}') === false;
+    }
+
+    /**
      * The length of what the web context puts in place of each {{macro}} in a custom JS function, by macro
      *
      * @param array<int, array<string, mixed>> $variables
@@ -326,7 +335,7 @@ abstract class BaseContext
             $weights[$key] = $weights[$key] ?? strlen($response['values'][$index]);
         }
         foreach ($variables as $variable) {
-            if (!empty($variable['parameters']) && is_string($variable['name'] ?? null)) {
+            if (!empty($variable['parameters']) && is_string($variable['name'] ?? null) && self::isMacroName($variable['name'])) {
                 $key = '{{' . $variable['name'] . '}}';
                 $weights[$key] = $weights[$key] ?? ($this->variableWeights[$variable['name']] ?? 0);
             }
