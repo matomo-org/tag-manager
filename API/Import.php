@@ -158,7 +158,10 @@ class Import
         }
     }
 
-    public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion)
+    /**
+     * @param bool $namesAsStored whether the names were read from the database, so they are saved exactly as they are
+     */
+    public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, bool $namesAsStored = false)
     {
         $this->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer);
 
@@ -183,13 +186,17 @@ class Import
         $ecv = $exportedContainerVersion;
 
         foreach ($ecv['variables'] as $variable) {
+            // a name read from the database is encoded, as the API decodes entities, trims and URL-decodes a variable
+            // name, so it is saved as it is; one from a file is saved as the API saves a name that is typed in
+            $name = $namesAsStored ? rawurlencode($variable['name']) : $variable['name'];
+
             try {
                 Request::processRequest('TagManager.addContainerVariable', array(
                     'idSite' => $idSite,
                     'idContainer' => $idContainer,
                     'idContainerVersion' => $idContainerVersion,
                     'type' => $variable['type'],
-                    'name' => $variable['name'],
+                    'name' => $name,
                     'description' => $variable['description'],
                     'parameters' => $variable['parameters'],
                     'defaultValue' => $variable['default_value'],

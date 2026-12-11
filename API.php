@@ -1479,7 +1479,7 @@ class API extends \Piwik\Plugin\API
         $this->containers->checkContainerVersionExists($idSite, $idContainer, $idContainerVersion);
         $this->enableGeneratePreview = false;
         try {
-            $this->import->importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion);
+            $this->import->importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $_isDraftRestoreCall);
             $this->enableGeneratePreview = true;
             try {
                 $this->updateContainerPreviewRelease($idSite, $idContainer);
