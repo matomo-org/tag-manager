@@ -15,7 +15,7 @@ class TagAdded extends TagBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('addContainerTag')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 
