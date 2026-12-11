@@ -275,6 +275,14 @@ class Import
      */
     public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, string $source = self::SOURCE_FILE): array
     {
+        // the entities are replaced as part of the import, so they are not logged as activities of their own
+        return CompositeOperation::run(function () use ($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $source) {
+            return $this->doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $source);
+        });
+    }
+
+    private function doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, string $source): array
+    {
         $this->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer, $source);
 
         $existingTags = $this->tags->getContainerTags($idSite, $idContainerVersion);

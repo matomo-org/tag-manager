@@ -16,6 +16,7 @@ use Piwik\Http\BadRequestException;
 use Piwik\Log;
 use Piwik\Piwik;
 use Piwik\Plugins\TagManager\Access\Capability\PublishLiveContainer;
+use Piwik\Plugins\TagManager\API\CompositeOperation;
 use Piwik\Plugins\TagManager\API\Export;
 use Piwik\Plugins\TagManager\API\Import;
 use Piwik\Plugins\TagManager\API\PreviewCookie;
@@ -422,6 +423,14 @@ class API extends \Piwik\Plugin\API
     {
         $this->accessValidator->checkWriteCapability($idSite);
 
+        // the entities are added as part of the default container, so they are not logged as activities of their own
+        return CompositeOperation::run(function () use ($idSite) {
+            return $this->createDefaultContainer($idSite);
+        });
+    }
+
+    private function createDefaultContainer($idSite)
+    {
         $loop = 0;
         $idContainer = null;
         while (empty($idContainer) && $loop <= 50) {
@@ -511,7 +520,7 @@ class API extends \Piwik\Plugin\API
      * @return int The ID of the created tag.
      */
     public function addContainerTag(
-        $idSite,
+        int $idSite,
         $idContainer,
         $idContainerVersion,
         $type,
@@ -578,10 +587,10 @@ class API extends \Piwik\Plugin\API
      * @return void
      */
     public function updateContainerTag(
-        $idSite,
+        int $idSite,
         $idContainer,
         $idContainerVersion,
-        $idTag,
+        int $idTag,
         $name,
         $parameters = [],
         $fireTriggerIds = [],
@@ -618,7 +627,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idTag The tag ID to delete.
      * @return void
      */
-    public function deleteContainerTag($idSite, $idContainer, $idContainerVersion, $idTag)
+    public function deleteContainerTag(int $idSite, $idContainer, $idContainerVersion, int $idTag)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -649,7 +658,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idTag The tag ID to pause.
      * @return bool Returns `true` when the tag was found and paused, or `false` when no matching tag exists.
      */
-    public function pauseContainerTag($idSite, $idContainer, $idContainerVersion, $idTag)
+    public function pauseContainerTag(int $idSite, $idContainer, $idContainerVersion, int $idTag)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -684,7 +693,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idTag The tag ID to resume.
      * @return bool Returns `true` when the tag was found and resumed, or `false` when no matching tag exists.
      */
-    public function resumeContainerTag($idSite, $idContainer, $idContainerVersion, $idTag)
+    public function resumeContainerTag(int $idSite, $idContainer, $idContainerVersion, int $idTag)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -780,7 +789,7 @@ class API extends \Piwik\Plugin\API
      * @param string|null $description Optional trigger description.
      * @return int The ID of the created trigger.
      */
-    public function addContainerTrigger($idSite, $idContainer, $idContainerVersion, $type, $name, $parameters = [], $conditions = [], $description = '')
+    public function addContainerTrigger(int $idSite, $idContainer, $idContainerVersion, $type, $name, $parameters = [], $conditions = [], $description = '')
     {
         $name = trim($this->decodeQuotes($name));
         $this->accessValidator->checkWriteCapability($idSite);
@@ -814,7 +823,7 @@ class API extends \Piwik\Plugin\API
      * @param string|null $description Optional trigger description.
      * @return void
      */
-    public function updateContainerTrigger($idSite, $idContainer, $idContainerVersion, $idTrigger, $name, $parameters = [], $conditions = [], $description = '')
+    public function updateContainerTrigger(int $idSite, $idContainer, $idContainerVersion, int $idTrigger, $name, $parameters = [], $conditions = [], $description = '')
     {
         $name = trim($this->decodeQuotes($name));
         $this->accessValidator->checkWriteCapability($idSite);
@@ -843,7 +852,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idTrigger The trigger ID to delete.
      * @return void
      */
-    public function deleteContainerTrigger($idSite, $idContainer, $idContainerVersion, $idTrigger)
+    public function deleteContainerTrigger(int $idSite, $idContainer, $idContainerVersion, int $idTrigger)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -987,7 +996,7 @@ class API extends \Piwik\Plugin\API
      * @param string|null $description Optional variable description.
      * @return int The ID of the created variable.
      */
-    public function addContainerVariable($idSite, $idContainer, $idContainerVersion, $type, $name, $parameters = [], $defaultValue = false, $lookupTable = [], $description = '')
+    public function addContainerVariable(int $idSite, $idContainer, $idContainerVersion, $type, $name, $parameters = [], $defaultValue = false, $lookupTable = [], $description = '')
     {
         $name = trim($this->decodeQuotes($name));
         $this->accessValidator->checkWriteCapability($idSite);
@@ -1023,7 +1032,7 @@ class API extends \Piwik\Plugin\API
      * @param string|null $description Optional variable description.
      * @return void
      */
-    public function updateContainerVariable($idSite, $idContainer, $idContainerVersion, $idVariable, $name, $parameters = [], $defaultValue = null, $lookupTable = [], $description = '')
+    public function updateContainerVariable(int $idSite, $idContainer, $idContainerVersion, int $idVariable, $name, $parameters = [], $defaultValue = null, $lookupTable = [], $description = '')
     {
         $name = trim($this->decodeQuotes($name));
         $this->accessValidator->checkWriteCapability($idSite);
@@ -1052,7 +1061,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idVariable The variable ID to delete.
      * @return void
      */
-    public function deleteContainerVariable($idSite, $idContainer, $idContainerVersion, $idVariable)
+    public function deleteContainerVariable(int $idSite, $idContainer, $idContainerVersion, int $idVariable)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -1125,7 +1134,7 @@ class API extends \Piwik\Plugin\API
      * @param int $activelySyncGtmDataLayer Optionally indicate that we should actively sync new events from the GTM dataLayer to MTM
      * @return string The ID of the created container.
      */
-    public function addContainer($idSite, $context, $name, $description = '', $ignoreGtmDataLayer = 0, $isTagFireLimitAllowedInPreviewMode = 0, $activelySyncGtmDataLayer = 0)
+    public function addContainer(int $idSite, $context, $name, $description = '', $ignoreGtmDataLayer = 0, $isTagFireLimitAllowedInPreviewMode = 0, $activelySyncGtmDataLayer = 0)
     {
         $name = $this->decodeQuotes($name);
         $this->accessValidator->checkWriteCapability($idSite);
@@ -1144,7 +1153,7 @@ class API extends \Piwik\Plugin\API
      * @param int $activelySyncGtmDataLayer Optionally indicate that we should actively sync new events from the GTM dataLayer to MTM
      * @return string The ID of the updated container.
      */
-    public function updateContainer($idSite, $idContainer, $name, $description = '', $ignoreGtmDataLayer = 0, $isTagFireLimitAllowedInPreviewMode = 0, $activelySyncGtmDataLayer = 0)
+    public function updateContainer(int $idSite, $idContainer, $name, $description = '', $ignoreGtmDataLayer = 0, $isTagFireLimitAllowedInPreviewMode = 0, $activelySyncGtmDataLayer = 0)
     {
         $name = $this->decodeQuotes($name);
         $this->accessValidator->checkWriteCapability($idSite);
@@ -1277,7 +1286,7 @@ class API extends \Piwik\Plugin\API
      *                                the list of variable will be different per container. Therefore you need to provide
      *                                the ID of the version you are referring to.
      */
-    public function deleteContainerVersion($idSite, $idContainer, $idContainerVersion)
+    public function deleteContainerVersion(int $idSite, $idContainer, int $idContainerVersion)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->assertUserCanEditContainerVersion($idSite, $idContainer, $idContainerVersion);
@@ -1304,7 +1313,7 @@ class API extends \Piwik\Plugin\API
      * @param string $environment The ID of the environment to which you want to publish this version to
      * @return array
      */
-    public function publishContainerVersion($idSite, $idContainer, $idContainerVersion, $environment)
+    public function publishContainerVersion(int $idSite, $idContainer, int $idContainerVersion, $environment)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         if ($environment === Environment::ENVIRONMENT_LIVE) {
@@ -1326,7 +1335,7 @@ class API extends \Piwik\Plugin\API
      * @param int $idSite The id of the site the given container belongs to
      * @param string $idContainer  The id of a container, for example "6OMh6taM"
      */
-    public function deleteContainer($idSite, $idContainer)
+    public function deleteContainer(int $idSite, $idContainer)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         $this->containers->checkContainerExists($idSite, $idContainer);
@@ -1491,7 +1500,7 @@ class API extends \Piwik\Plugin\API
      * @param bool $_isDraftRestoreCall A boolean parameter to specify, if its a backup restore call to avoid nesting exception if backup version has errors
      * @return void
      */
-    public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $backupName = '', bool $_isDraftRestoreCall = false)
+    public function importContainerVersion($exportedContainerVersion, int $idSite, $idContainer, $backupName = '', bool $_isDraftRestoreCall = false)
     {
         $this->accessValidator->checkWriteCapability($idSite);
         if (!Piwik::isUserHasCapability($idSite, PublishLiveContainer::ID)) {
