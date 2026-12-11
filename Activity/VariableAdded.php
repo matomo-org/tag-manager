@@ -15,7 +15,7 @@ class VariableAdded extends VariableBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('addContainerVariable')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
         list($idEntity, $finalAPIParameters) = $eventData;

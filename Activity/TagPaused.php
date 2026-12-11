@@ -15,7 +15,7 @@ class TagPaused extends TagBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('pauseContainerTag')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 

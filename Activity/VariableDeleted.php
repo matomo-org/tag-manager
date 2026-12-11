@@ -15,7 +15,7 @@ class VariableDeleted extends VariableBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('deleteContainerVariable')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
         if (empty($eventData[0]) || !is_array($eventData[0])) {

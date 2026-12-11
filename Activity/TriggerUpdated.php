@@ -15,7 +15,7 @@ class TriggerUpdated extends TriggerBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('updateContainerTrigger')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
         list($return, $finalAPIParameters) = $eventData;
