@@ -290,6 +290,8 @@ class WebContextTest extends IntegrationTestCase
 
     public function test_generate_appliesTheConsentExemptionOption()
     {
+        Config::getInstance()->FeatureFlags = ['HybridTracking_feature' => 'enabled'];
+
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
         $idContainerVersion = $this->getContainerDraftVersion($idContainer);
 
