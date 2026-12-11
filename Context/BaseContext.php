@@ -28,6 +28,9 @@ use Piwik\Settings\FieldConfig;
 
 abstract class BaseContext
 {
+    // defined in the web container's closure, which every template shares, and called where a custom function has a macro
+    protected const MACRO_VARIABLE_FUNCTION = 'TagManagerMacroVariable';
+
     /**
      * @var VariablesProvider
      */
@@ -190,8 +193,7 @@ abstract class BaseContext
 
         $weight = $this->weigh($containerJs);
         if (($container['context'] ?? null) === WebContext::ID) {
-            // the web context writes each custom JS function out twice, as the variable's parameter and as its template
-            $weight += 2 * $this->weighMacroExpansions($containerJs['variables']);
+            $weight += $this->weighMacroExpansions($containerJs['variables']);
         }
         if ($weight > ($this->maxWeight ?? self::getWeightLimit('TagManagerMaxContainerWeight', 'max_container_size'))) {
             throw new ContainerTooLargeException(Piwik::translate('TagManager_ErrorContainerTooLarge'), $weight);
@@ -229,7 +231,8 @@ abstract class BaseContext
     }
 
     /**
-     * The weight of replacing each {{variable}} in a custom JS function with that whole variable
+     * The weight the web context adds for the {{macros}} of custom JS functions: it writes each function out twice, as
+     * the variable's parameter and as its template, and defines each variable a macro refers to once
      *
      * @param array<int, array<string, mixed>> $variables
      */
@@ -238,6 +241,8 @@ abstract class BaseContext
         $weight = 0;
         $markers = null;
         $markerWeights = [];
+        $definitionWeights = [];
+        $defined = [];
         // random, so a custom JS function cannot contain a marker itself
         $token = "\0" . bin2hex(random_bytes(8)) . ':';
         foreach ($variables as $variable) {
@@ -247,25 +252,42 @@ abstract class BaseContext
             }
             if ($markers === null) {
                 $markers = [];
-                foreach ($this->getMacroWeights($variables) as $key => $keyWeight) {
+                foreach ($this->getMacroWeights($variables) as $key => [$useWeight, $definitionWeight]) {
                     $markers[$key] = $token . count($markerWeights) . "\0";
-                    $markerWeights[] = $keyWeight;
+                    $markerWeights[] = $useWeight;
+                    $definitionWeights[] = $definitionWeight;
                 }
             }
             // the same strtr as the web context's, so a name containing braces is matched as it would be expanded
             preg_match_all('/' . preg_quote($token, '/') . '(\d+)\x00/', strtr($jsFunction, $markers), $matches);
             foreach ($matches[1] as $index) {
-                $weight += $markerWeights[(int) $index];
+                $index = (int) $index;
+                $weight += 2 * $markerWeights[$index];
+                if (!isset($defined[$index])) {
+                    $defined[$index] = true;
+                    $weight += $definitionWeights[$index];
+                }
             }
         }
         return $weight;
     }
 
     /**
-     * The length of what the web context puts in place of each {{macro}} in a custom JS function, by macro
+     * Whether {{name}} is expanded in a custom JS function: only names without {{ and }}, so that each macro ends at
+     * the first closing braces after its opening ones
+     */
+    protected static function isMacroName(string $name): bool
+    {
+        return strpos($name, '{{') === false && strpos($name, '}}') === false;
+    }
+
+    /**
+     * By {{macro}} of a custom JS function: the length of what the web context puts in place of each use, and of the
+     * definition it adds once for all uses. A pre-configured variable is written out at each use, a variable of the
+     * container is called by its index and defined once.
      *
      * @param array<int, array<string, mixed>> $variables
-     * @return array<string, int>
+     * @return array<string, array{int, int}>
      */
     private function getMacroWeights(array $variables): array
     {
@@ -273,12 +295,16 @@ abstract class BaseContext
         $response = $this->getPreConfiguredVariablesJSCodeResponse(WebContext::ID);
         foreach ($response['keys'] as $index => $key) {
             // as in the web context, the first of two equal macros wins, and pre-configured ones come first
-            $weights[$key] = $weights[$key] ?? strlen($response['values'][$index]);
+            $weights[$key] = $weights[$key] ?? [strlen($response['values'][$index]), 0];
         }
+        // the index is at most the number of variables
+        $index = (string) count($variables);
+        $callWeight = strlen(self::MACRO_VARIABLE_FUNCTION . '(' . $index . ', parameters, TagManager)');
         foreach ($variables as $variable) {
-            if (!empty($variable['parameters']) && is_string($variable['name'] ?? null)) {
+            if (!empty($variable['parameters']) && is_string($variable['name'] ?? null) && self::isMacroName($variable['name'])) {
                 $key = '{{' . $variable['name'] . '}}';
-                $weights[$key] = $weights[$key] ?? ($this->variableWeights[$variable['name']] ?? 0);
+                // the definition is the variable after its index and a separator
+                $weights[$key] = $weights[$key] ?? [$callWeight, strlen($index) + 2 + ($this->variableWeights[$variable['name']] ?? 0)];
             }
         }
         return $weights;

@@ -488,7 +488,7 @@ class Container extends BaseModel
         $export = $this->getExport();
         $exported = $export->exportContainerVersion($idSite, $idContainer, $idContainerVersion);
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
-        $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion);
+        $import->importContainerVersion($exported, $idSite, $idContainer, $newIdContainerVersion, true);
 
         return $newIdContainerVersion;
     }
@@ -780,7 +780,7 @@ class Container extends BaseModel
         $import = StaticContainer::get('Piwik\Plugins\TagManager\API\Import');
 
         try {
-            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion);
+            $import->importContainerVersion($exported, $idDestinationSite, $idContainerNew, $idContainerNewVersion, true);
         } catch (Exception $e) {
             $this->deleteContainer($idDestinationSite, $idContainerNew);
             throw $e;
