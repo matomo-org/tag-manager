@@ -162,6 +162,36 @@ class VariablesDao extends BaseDao implements TagManagerDao
     }
 
     /**
+     * Whether one of the names is the same name as $name, compared as findVariableByName() compares them: with the
+     * collation of the name column, which may for example ignore case and accents
+     *
+     * @param string[] $names
+     * @throws Exception When the collation of the name column cannot be read
+     */
+    public function hasNameEqualTo(string $name, array $names): bool
+    {
+        $column = Db::fetchRow(
+            "SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'name'",
+            [$this->tablePrefixed]
+        );
+        $charset = (string) ($column['CHARACTER_SET_NAME'] ?? '');
+        $collation = (string) ($column['COLLATION_NAME'] ?? '');
+        if (!preg_match('/^\w+$/', $charset) || !preg_match('/^\w+$/', $collation)) {
+            throw new Exception('The collation of the variable names cannot be read');
+        }
+
+        $value = "CONVERT(? USING $charset) COLLATE $collation";
+        foreach (array_chunk(array_values($names), 500) as $chunk) {
+            $list = implode(', ', array_fill(0, count($chunk), $value));
+            if (Db::fetchOne("SELECT $value IN ($list)", array_merge([$name], $chunk))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * @param int $idSite
      * @param string $deletedDate
      */

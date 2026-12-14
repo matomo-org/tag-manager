@@ -871,6 +871,25 @@ class VariableTest extends IntegrationTestCase
         $this->model->copyVariable($this->idSite, $this->containerVersion1, $idVariable, $this->idSite2, $idDestinationContainer);
     }
 
+    public function testCopyVariableNeedsCustomTemplatesCapabilityForANameACustomTemplateOfTheDestinationReferences()
+    {
+        $idVariable = $this->addContainerVariable($this->idSite, $this->containerVersion1, 'Constant', 'CopiedVariable', ['constantValue' => 'x'], '');
+
+        $containerModel = StaticContainer::get(Container::class);
+        $idDestinationContainer = $containerModel->addContainer($this->idSite2, WebContext::ID, 'DestinationContainer', 'desc', 0, 0, 0);
+        $idDestinationVersion = $containerModel->getContainer($this->idSite2, $idDestinationContainer)['draft']['idcontainerversion'];
+        $this->addContainerVariable($this->idSite2, $idDestinationVersion, CustomJsFunctionVariable::ID, 'ReferencingVariable', ['jsFunction' => 'function () { return {{CopiedVariable}}; }'], '');
+
+        FakeAccess::clearAccess(false);
+        FakeAccess::$identity = 'testUser';
+        FakeAccess::$idSitesWrite = [$this->idSite, $this->idSite2];
+
+        $this->expectException(NoAccessException::class);
+        $this->expectExceptionMessage('tagmanager_use_custom_templates');
+
+        $this->model->copyVariable($this->idSite, $this->containerVersion1, $idVariable, $this->idSite2, $idDestinationContainer);
+    }
+
     public function testCopyVariableReferencingVariable()
     {
         $variableParams = ['jsFunction' => 'function () { return 12345; }'];
