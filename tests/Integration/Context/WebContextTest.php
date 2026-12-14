@@ -1609,7 +1609,7 @@ class WebContextTest extends IntegrationTestCase
         $idContainer = $this->api->addContainer($this->idSite, WebContext::ID, 'test');
         $idDraftVersion = $this->getContainerDraftVersion($idContainer);
         // stored without the API, as data written before its input handling was in place can be
-        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idDraftVersion, 'Constant', $name, ['constantValue' => 'x &amp; y'], false, [], '2020-01-01 00:00:00');
+        StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idDraftVersion, 'Constant', $name, ['constantValue' => 'x &amp; y'], false, [['match_value' => 'a &amp; b', 'comparison' => 'equals', 'out_value' => 'c &amp; d']], '2020-01-01 00:00:00');
         StaticContainer::get(VariablesDao::class)->createVariable($this->idSite, $idDraftVersion, CustomJsFunctionVariable::ID, 'Function', ['jsFunction' => 'function () { return {{' . $name . '}}; }'], false, [], '2020-01-01 00:00:00');
         $idTrigger = StaticContainer::get(TriggersDao::class)->createTrigger($this->idSite, $idDraftVersion, PageViewTrigger::ID, 'Trigger', [], [['comparison' => 'equals', 'actual' => $name, 'expected' => 'x']], '2020-01-01 00:00:00');
         StaticContainer::get(TagsDao::class)->createTag($this->idSite, $idDraftVersion, CustomHtmlTag::ID, 'Tag', ['customHtml' => '<p>{{' . $name . '}}</p>', 'htmlPosition' => 'bodyEnd'], [$idTrigger], [], 'unlimited', 0, 999, null, null, '2020-01-01 00:00:00');
@@ -1662,7 +1662,7 @@ class WebContextTest extends IntegrationTestCase
         $values = [];
         foreach (['variables', 'triggers', 'tags'] as $type) {
             foreach ($exported[$type] as $entity) {
-                $values[$type][$entity['name']] = [$entity['parameters'], $entity['conditions'] ?? null];
+                $values[$type][$entity['name']] = [$entity['parameters'], $entity['conditions'] ?? null, $entity['lookup_table'] ?? null];
             }
             ksort($values[$type]);
         }

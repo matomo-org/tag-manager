@@ -310,15 +310,40 @@ class Variable extends BaseModel
         $tags = $this->tag->getContainerTags($idSite, $idContainerVersion);
         $variables = $this->getContainerVariables($idSite, $idContainerVersion);
 
+        $referencedNames = [];
         foreach (array_merge($tags, $variables) as $entity) {
-            if ($this->referenceIsInsideCustomTemplateBody($entity, $referencePattern)) {
+            $body = $this->getCustomTemplateBody($entity);
+            if ($body === null) {
+                continue;
+            }
+            // a body the pattern cannot be matched against counts as a reference
+            $referencesName = preg_match($referencePattern, $body) !== 0;
+            if (!$referencesName) {
+                $names = $this->getNamesReferencedInBody($body);
+                $referencesName = $names === null;
+                $referencedNames = array_merge($referencedNames, $names ?? []);
+            }
+            if ($referencesName) {
                 $accessValidator->checkUseCustomTemplatesCapability($idSite);
                 return;
             }
         }
+
+        if (empty($referencedNames)) {
+            return;
+        }
+        try {
+            // names are looked up with the collation of their column, which may also ignore accents, for example
+            $referencesName = $this->dao->hasNameEqualTo(trim($varName), array_values(array_unique($referencedNames)));
+        } catch (\Exception $e) {
+            $referencesName = true;
+        }
+        if ($referencesName) {
+            $accessValidator->checkUseCustomTemplatesCapability($idSite);
+        }
     }
 
-    private function referenceIsInsideCustomTemplateBody(array $entity, string $referencePattern): bool
+    private function getCustomTemplateBody(array $entity): ?string
     {
         $type = isset($entity['type']) ? $entity['type'] : '';
 
@@ -327,13 +352,27 @@ class Variable extends BaseModel
         } elseif ($type === 'CustomHtml') {
             $bodyParam = 'customHtml';
         } else {
-            return false;
+            return null;
         }
 
-        return isset($entity['parameters'][$bodyParam])
-            && is_string($entity['parameters'][$bodyParam])
-            // a body the pattern cannot be matched against counts as a reference
-            && preg_match($referencePattern, $entity['parameters'][$bodyParam]) !== 0;
+        return isset($entity['parameters'][$bodyParam]) && is_string($entity['parameters'][$bodyParam])
+            ? $entity['parameters'][$bodyParam]
+            : null;
+    }
+
+    /**
+     * The trimmed text between each {{ and the next }}: all the names a reference in the body can be looked up by
+     *
+     * @return string[]|null null when the body cannot be searched
+     */
+    private function getNamesReferencedInBody(string $body): ?array
+    {
+        if (preg_match_all('/(?=\{\{(.*?)\}\})/s', $body, $matches) === false) {
+            return null;
+        }
+        return array_values(array_filter(array_map('trim', $matches[1]), function ($name) {
+            return $name !== '';
+        }));
     }
 
     private function replaceVariableNameInParameters($entity, $oldVarName, $newVarName)
