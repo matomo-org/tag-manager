@@ -82,6 +82,7 @@ class Variable extends BaseModel
         $createdDate = $this->getCurrentDateTime();
         $parameters = $this->formatParameters($type, $parameters);
         $this->checkWriteCapabilityForContainerVersion($idSite, $idContainerVersion);
+        $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $name);
         return $this->dao->createVariable($idSite, $idContainerVersion, $type, $name, $parameters, $defaultValue, $lookupTable, $createdDate, $description);
     }
 
@@ -91,7 +92,8 @@ class Variable extends BaseModel
         $variable = $this->dao->getContainerVariable($idSite, $idContainerVersion, $idVariable);
         if (!empty($variable)) {
             if ($variable['name'] !== $name) {
-                $this->checkRenameCanRewriteCustomTemplateReferences($idSite, $idContainerVersion, $variable['name']);
+                $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $variable['name']);
+                $this->checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $name);
             }
 
             $parameters = $this->formatParameters($variable['type'], $parameters);
@@ -289,36 +291,88 @@ class Variable extends BaseModel
         }
     }
 
-    private function checkRenameCanRewriteCustomTemplateReferences($idSite, $idContainerVersion, $oldVarName): void
+    /**
+     * A custom template body that references the variable by name changes what it does when a variable gets or loses
+     * that name, so this needs the capability to use custom templates
+     */
+    private function checkCustomTemplateReferencesCanChange($idSite, $idContainerVersion, $varName): void
     {
-        $oldVarNameTemplate = $this->convertVariableNameToTemplateVar($oldVarName);
+        $accessValidator = StaticContainer::get(AccessValidator::class);
+        if ($accessValidator->hasUseCustomTemplatesCapability($idSite)) {
+            return;
+        }
+
+        // a Custom HTML tag trims the text between the braces, and names are looked up case-insensitively, so a
+        // reference with spaces inside the braces or in another case refers to the variable too
+        $whitespace = '[ \t\n\r\0\x0B]*';
+        $referencePattern = '/\{\{' . $whitespace . preg_quote(trim($varName), '/') . $whitespace . '\}\}/iu';
 
         $tags = $this->tag->getContainerTags($idSite, $idContainerVersion);
         $variables = $this->getContainerVariables($idSite, $idContainerVersion);
 
+        $referencedNames = [];
         foreach (array_merge($tags, $variables) as $entity) {
-            if ($this->referenceIsInsideCustomTemplateBody($entity, $oldVarNameTemplate)) {
-                StaticContainer::get(AccessValidator::class)->checkUseCustomTemplatesCapability($idSite);
+            $body = $this->getCustomTemplateBody($entity);
+            if ($body === null) {
+                continue;
+            }
+            // a body the pattern cannot be matched against counts as a reference
+            $referencesName = preg_match($referencePattern, $body) !== 0;
+            if (!$referencesName) {
+                $names = $this->getNamesReferencedInBody($body);
+                $referencesName = $names === null;
+                $referencedNames = array_merge($referencedNames, $names ?? []);
+            }
+            if ($referencesName) {
+                $accessValidator->checkUseCustomTemplatesCapability($idSite);
                 return;
             }
         }
+
+        if (empty($referencedNames)) {
+            return;
+        }
+        try {
+            // names are looked up with the collation of their column, which may also ignore accents, for example
+            $referencesName = $this->dao->hasNameEqualTo(trim($varName), array_values(array_unique($referencedNames)));
+        } catch (\Exception $e) {
+            $referencesName = true;
+        }
+        if ($referencesName) {
+            $accessValidator->checkUseCustomTemplatesCapability($idSite);
+        }
     }
 
-    private function referenceIsInsideCustomTemplateBody(array $entity, string $oldVarNameTemplate): bool
+    private function getCustomTemplateBody(array $entity): ?string
     {
         $type = isset($entity['type']) ? $entity['type'] : '';
 
-        if ($type === 'CustomJsFunction') {
+        if ($type === 'CustomJsFunction' || $type === 'CustomRequestProcessing') {
             $bodyParam = 'jsFunction';
         } elseif ($type === 'CustomHtml') {
             $bodyParam = 'customHtml';
         } else {
-            return false;
+            return null;
         }
 
-        return isset($entity['parameters'][$bodyParam])
-            && is_string($entity['parameters'][$bodyParam])
-            && strpos($entity['parameters'][$bodyParam], $oldVarNameTemplate) !== false;
+        return isset($entity['parameters'][$bodyParam]) && is_string($entity['parameters'][$bodyParam])
+            ? $entity['parameters'][$bodyParam]
+            : null;
+    }
+
+    /**
+     * The trimmed text between each {{ and the next }}: all the names a reference in the body can be looked up by
+     *
+     * @return string[]|null null when the body cannot be searched
+     */
+    private function getNamesReferencedInBody(string $body): ?array
+    {
+        if (preg_match_all('/(?=\{\{(.*?)\}\})/s', $body, $matches) === false) {
+            return null;
+        }
+        return array_values(array_filter(array_map('trim', $matches[1]), function ($name) {
+            return $name !== '';
+        }));
     }
 
     private function replaceVariableNameInParameters($entity, $oldVarName, $newVarName)
