@@ -15,7 +15,7 @@ class TriggerAdded extends TriggerBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('addContainerTrigger')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 
