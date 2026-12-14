@@ -15,7 +15,7 @@ class TriggerDeleted extends TriggerBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('deleteContainerTrigger')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
 

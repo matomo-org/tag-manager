@@ -15,7 +15,7 @@ class VariableUpdated extends VariableBaseActivity
 
     public function extractParams($eventData)
     {
-        if (!$this->hasRequestedApiMethod('updateContainerVariable')) {
+        if ($this->isPartOfCompositeOperation()) {
             return false;
         }
         list($return, $finalAPIParameters) = $eventData;
