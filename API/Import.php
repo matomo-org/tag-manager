@@ -166,12 +166,12 @@ class Import
     public function importContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, bool $namesAsStored = false)
     {
         // the entities are replaced as part of the import, so they are not logged as activities of their own
-        CompositeOperation::run(function () use ($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion) {
-            $this->doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion);
+        CompositeOperation::run(function () use ($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $namesAsStored) {
+            $this->doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, $namesAsStored);
         });
     }
 
-    private function doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion): void
+    private function doImportContainerVersion($exportedContainerVersion, $idSite, $idContainer, $idContainerVersion, bool $namesAsStored): void
     {
         $this->checkImportContainerIsPossible($exportedContainerVersion, $idSite, $idContainer);
 
