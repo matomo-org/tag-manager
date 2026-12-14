@@ -9,11 +9,13 @@
 
 namespace Piwik\Plugins\TagManager\tests\Integration;
 
+use Piwik\Container\StaticContainer;
 use Piwik\Plugins\TagManager\Access\Capability\PublishLiveContainer;
 use Piwik\Plugins\TagManager\Access\Capability\UseCustomTemplates;
 use Piwik\Plugins\TagManager\API;
 use Piwik\Plugins\TagManager\Context\WebContext;
 use Piwik\Plugins\TagManager\Dao\TagsDao;
+use Piwik\Plugins\TagManager\Dao\VariablesDao;
 use Piwik\Plugins\TagManager\Model\Environment;
 use Piwik\Plugins\TagManager\Template\Tag\CustomHtmlTag;
 use Piwik\Plugins\TagManager\Template\Trigger\WindowLoadedTrigger;
@@ -1259,6 +1261,26 @@ class APITest extends IntegrationTestCase
             'spaces' => ['{{ ReferencedVar }}'],
             'tab and line break' => ["{{\tReferencedVar\n}}"],
         ];
+    }
+
+    public function test_addContainerVariable_needsCustomTemplatesCapabilityForANameACustomHtmlTagReferencesAsTheNamesCollationCompares()
+    {
+        $this->setSuperUser();
+        $idVariable = $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'Café', ['constantValue' => 'x']);
+        $resolved = StaticContainer::get(VariablesDao::class)->findVariableByName($this->idSite, $this->idContainerDraftVersion, 'Cafe');
+        $this->api->deleteContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, $idVariable);
+        if (empty($resolved)) {
+            $this->markTestSkipped('The collation of the variable names does not ignore accents');
+        }
+
+        // a Custom HTML tag looks the name up with the collation of the names, so this refers to Café too
+        $this->addCustomTemplateReferencing('Cafe', CustomHtmlTag::ID);
+
+        $this->expectException(\Piwik\NoAccessException::class);
+        $this->expectExceptionMessage('checkUserHasCapability tagmanager_use_custom_templates Fake exception');
+
+        $this->setWriteUser();
+        $this->api->addContainerVariable($this->idSite, $this->idContainer, $this->idContainerDraftVersion, 'Constant', 'Café', ['constantValue' => 'x']);
     }
 
     public function test_addContainerVariable_allowsANameNoCustomTemplateReferencesWithoutCustomTemplatesCapability()
