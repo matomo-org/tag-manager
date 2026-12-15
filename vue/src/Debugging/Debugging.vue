@@ -101,7 +101,7 @@
             role="menuitem"
             v-for="(event, index) in mtmEventsReversed"
             :key="index"
-            :class="{'active': index === selectedEventIndex}"
+            :class="{'active': event.index0 === selectedEventIndex}"
           >
             <a
               v-if="(event.tags || []).length || !onlyfiredTags"
