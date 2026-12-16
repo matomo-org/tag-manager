@@ -247,6 +247,28 @@ describe("TagManager", function () {
 
     describe('debug event list', function () {
         // The list shows the newest event first; events are numbered from the oldest, starting at 1.
+        // Events 2 and 4 fired a tag, so only they stay listed when "Only fired tags" is checked.
+        before(async function () {
+            await page.goto('?module=TagManager&action=debug');
+            await page.waitForSelector('#secondNavBar');
+            await page.evaluate(function () {
+                for (var i = 1; i <= 5; i++) {
+                    window.mtmEvents.push({
+                        name: 'Event' + i,
+                        tags: (i % 2 === 0) ? [{name: 'Tag' + i, type: 'CustomHtml'}] : [],
+                        container: {id: 'aaacont1', versionName: 'v1', tags: [], variables: []},
+                    });
+                }
+            });
+            await waitForListedEvents(5);
+        });
+
+        async function waitForListedEvents(count) {
+            await page.waitForFunction(function (count) {
+                return document.querySelectorAll('#secondNavBar li.menuTab a.item').length === count;
+            }, {}, count);
+        }
+
         async function getDebugSelection() {
             return page.evaluate(function () {
                 // an item hidden by "Only fired tags" has no link, so it cannot show as highlighted
@@ -265,7 +287,18 @@ describe("TagManager", function () {
                     return $(this).text().trim().indexOf(eventNumber + ': ') === 0;
                 }).click();
             }, eventNumber);
-            await page.waitForTimeout(100);
+            await page.waitForFunction(function (eventNumber) {
+                return document.querySelector('#content h2').textContent.trim()
+                    .indexOf('Event ' + eventNumber + ': ') === 0;
+            }, {}, eventNumber);
+        }
+
+        async function setOnlyFiredTags(checked) {
+            await page.click('#onlyfiredTags');
+            await page.waitForFunction(function (checked) {
+                return document.querySelector('#onlyfiredTags').checked === checked;
+            }, {}, checked);
+            await waitForListedEvents(checked ? 2 : 5);
         }
 
         function expectSelectedEvent(selection, eventNumber) {
@@ -275,20 +308,6 @@ describe("TagManager", function () {
         }
 
         it('should highlight the selected event in the debug event list', async function () {
-            await page.goto('?module=TagManager&action=debug');
-            await page.waitForSelector('#secondNavBar');
-            await page.evaluate(function () {
-                for (var i = 1; i <= 5; i++) {
-                    window.mtmEvents.push({
-                        name: 'Event' + i,
-                        // only events 2 and 4 fired a tag
-                        tags: (i % 2 === 0) ? [{name: 'Tag' + i, type: 'CustomHtml'}] : [],
-                        container: {id: 'aaacont1', versionName: 'v1', tags: [], variables: []},
-                    });
-                }
-            });
-            await page.waitForTimeout(100);
-
             expectSelectedEvent(await getDebugSelection(), 1);
 
             await clickDebugEvent(4);
@@ -306,8 +325,7 @@ describe("TagManager", function () {
             expectSelectedEvent(await getDebugSelection(), 1);
 
             // event 1 fired no tag, so it is hidden: nothing is highlighted, the heading keeps it
-            await page.click('#onlyfiredTags');
-            await page.waitForTimeout(100);
+            await setOnlyFiredTags(true);
             var selection = await getDebugSelection();
             expect(selection.activeCount).to.equal(0);
             expect(selection.heading).to.contain('Event 1: Event1 ');
@@ -318,8 +336,7 @@ describe("TagManager", function () {
             await clickDebugEvent(2);
             expectSelectedEvent(await getDebugSelection(), 2);
 
-            await page.click('#onlyfiredTags');
-            await page.waitForTimeout(100);
+            await setOnlyFiredTags(false);
             expectSelectedEvent(await getDebugSelection(), 2);
 
             await clickDebugEvent(3);
