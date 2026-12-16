@@ -245,6 +245,105 @@ describe("TagManager", function () {
         await capture.page(page, 'preview_disable');
     });
 
+    describe('debug event list', function () {
+        // The list shows the newest event first; events are numbered from the oldest, starting at 1.
+        // Events 2 and 4 fired a tag, so only they stay listed when "Only fired tags" is checked.
+        before(async function () {
+            await page.goto('?module=TagManager&action=debug');
+            await page.waitForSelector('#secondNavBar');
+            await page.evaluate(function () {
+                for (var i = 1; i <= 5; i++) {
+                    window.mtmEvents.push({
+                        name: 'Event' + i,
+                        tags: (i % 2 === 0) ? [{name: 'Tag' + i, type: 'CustomHtml'}] : [],
+                        container: {id: 'aaacont1', versionName: 'v1', tags: [], variables: []},
+                    });
+                }
+            });
+            await waitForListedEvents(5);
+        });
+
+        async function waitForListedEvents(count) {
+            await page.waitForFunction(function (count) {
+                return document.querySelectorAll('#secondNavBar li.menuTab a.item').length === count;
+            }, {}, count);
+        }
+
+        async function getDebugSelection() {
+            return page.evaluate(function () {
+                // an item hidden by "Only fired tags" has no link, so it cannot show as highlighted
+                var active = document.querySelectorAll('#secondNavBar li.menuTab.active > a.item');
+                return {
+                    activeCount: active.length,
+                    activeText: active.length === 1 ? active[0].textContent.trim() : null,
+                    heading: document.querySelector('#content h2').textContent.trim(),
+                };
+            });
+        }
+
+        async function clickDebugEvent(eventNumber) {
+            await page.evaluate(function (eventNumber) {
+                $('#secondNavBar li.menuTab a.item').filter(function () {
+                    return $(this).text().trim().indexOf(eventNumber + ': ') === 0;
+                }).click();
+            }, eventNumber);
+            await page.waitForFunction(function (eventNumber) {
+                return document.querySelector('#content h2').textContent.trim()
+                    .indexOf('Event ' + eventNumber + ': ') === 0;
+            }, {}, eventNumber);
+        }
+
+        async function setOnlyFiredTags(checked) {
+            await page.click('#onlyfiredTags');
+            await page.waitForFunction(function (checked) {
+                return document.querySelector('#onlyfiredTags').checked === checked;
+            }, {}, checked);
+            await waitForListedEvents(checked ? 2 : 5);
+        }
+
+        function expectSelectedEvent(selection, eventNumber) {
+            expect(selection.activeCount).to.equal(1);
+            expect(selection.activeText).to.equal(eventNumber + ': Event' + eventNumber);
+            expect(selection.heading).to.contain('Event ' + eventNumber + ': Event' + eventNumber + ' ');
+        }
+
+        it('should highlight the selected event in the debug event list', async function () {
+            expectSelectedEvent(await getDebugSelection(), 1);
+
+            await clickDebugEvent(4);
+            expectSelectedEvent(await getDebugSelection(), 4);
+
+            await clickDebugEvent(5);
+            expectSelectedEvent(await getDebugSelection(), 5);
+
+            await clickDebugEvent(2);
+            expectSelectedEvent(await getDebugSelection(), 2);
+        });
+
+        it('should highlight the selected event when only fired tags are shown and after unchecking it', async function () {
+            await clickDebugEvent(1);
+            expectSelectedEvent(await getDebugSelection(), 1);
+
+            // event 1 fired no tag, so it is hidden: nothing is highlighted, the heading keeps it
+            await setOnlyFiredTags(true);
+            var selection = await getDebugSelection();
+            expect(selection.activeCount).to.equal(0);
+            expect(selection.heading).to.contain('Event 1: Event1 ');
+
+            await clickDebugEvent(4);
+            expectSelectedEvent(await getDebugSelection(), 4);
+
+            await clickDebugEvent(2);
+            expectSelectedEvent(await getDebugSelection(), 2);
+
+            await setOnlyFiredTags(false);
+            expectSelectedEvent(await getDebugSelection(), 2);
+
+            await clickDebugEvent(3);
+            expectSelectedEvent(await getDebugSelection(), 3);
+        });
+    });
+
     it('should be able to show install code page for container with content', async function () {
         await page.goto(containerWithEntries);
         await (await page.jQuery('#secondNavBar .item:contains(Install Code)')).click();
