@@ -2632,7 +2632,7 @@
         });
 
         test("Matomo TagManager Template CustomHtmlTag", function() {
-            expect(11);
+            expect(20);
             var templateToTest = 'CustomHtmlTag';
             var params = {document: document, customHtml: buildVariable('<div id="customHtmlTag1">my foo bar baz test</div><div id="customHtmlTag2">my test</div>')};
 
@@ -2707,6 +2707,29 @@
             var addedStyle4 = document.getElementById('customStyleTag4');
             strictEqual('window.MatomoTagManager.customHtmlDataStore[1]', addedStyle4.innerText, 'should have added element to start of head');
             document.head.removeChild(addedStyle4);
+
+            function textVariable(value) {
+                return {type: 'mytype2', name: 'myname2', Variable: {get: function () { return value; }}};
+            }
+
+            function fireAndGetUrl(parts) {
+                params.customHtml = buildVariable({joinedVariable: parts});
+                fireTemplateTag(templateToTest, params);
+                var addedElement = document.getElementById('customHtmlUrl');
+                var url = addedElement.hasAttribute('src') ? addedElement.getAttribute('src') : addedElement.getAttribute('href');
+                addedElement.parentNode.removeChild(addedElement);
+                return url;
+            }
+
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('https://www.example.com/page?a=1&b=2'), '">link</a>']), 'https://www.example.com/page?a=1&b=2', 'should keep an absolute URL in a href attribute');
+            strictEqual(fireAndGetUrl(['<img id="customHtmlUrl" src="', textVariable('/images/pixel.png'), '">']), '/images/pixel.png', 'should keep a relative URL in a src attribute');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('https'), '://www.example.com/">link</a>']), 'https://www.example.com/', 'should keep a scheme set by a variable');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('page'), '.html">link</a>']), 'page.html', 'should keep a relative path set by a variable');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('mailto:info@example.com'), '">link</a>']), 'mailto:info@example.com', 'should keep a mailto URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('tel:+1234567'), '">link</a>']), 'tel:+1234567', 'should keep a tel URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl"\nhref="', textVariable('https://www.example.com/'), '">link</a>']), 'https://www.example.com/', 'should keep a URL in an attribute on a new line');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="javascript:void(0)">', textVariable('link'), '</a>']), 'javascript:void(0)', 'should keep a script URL written in the HTML');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="javascript:void(', textVariable('1'), ')">link</a>']), 'javascript:void()', 'should not add a variable to a script URL');
         });
 
         test("Matomo TagManager Template EtrackerTag custom dimensions", function() {
