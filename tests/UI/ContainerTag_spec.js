@@ -476,6 +476,7 @@ describe("ContainerTag", function () {
         await form.selectValue(page, '.fireTrigger0 [name=fire_triggers]', 'Mytrigger3');
         await setCodeEditorValue('customHtml', '<script></script>');
         await page.click('.showAdvancedSettings');
+        await page.mouse.move(-10, -10);
         await capture.page(page, 'create_advanced_prefilled1');
     });
 
