@@ -202,11 +202,42 @@
             }
         }
 
+        function isScriptUrlStart(htmlBefore, escapedValue, nextPart)
+        {
+            var tag = htmlBefore.substring(htmlBefore.lastIndexOf('<'));
+            var equalsPos = tag.lastIndexOf('=');
+            if (tag.charAt(0) !== '<' || equalsPos === -1) {
+                return false;
+            }
+
+            var attributeValue = tag.substring(equalsPos + 1).replace(/^[\t\n\f\r ]+/, '');
+            var quote = attributeValue.charAt(0);
+            if (quote === '"' || quote === "'") {
+                attributeValue = attributeValue.substring(1);
+                if (attributeValue.indexOf(quote) !== -1) {
+                    return false;
+                }
+            } else if (/[\t\n\f\r >]/.test(attributeValue)) {
+                return false;
+            }
+
+            attributeValue += escapedValue;
+            if (TagManager.utils.isString(nextPart)) {
+                attributeValue += nextPart;
+            }
+
+            var textarea = parameters.document.createElement('textarea');
+            textarea.innerHTML = attributeValue;
+            var url = textarea.value.replace(/^[\x00-\x20]+/, '').replace(/[\t\n\r]/g, '').toLowerCase();
+
+            return url.indexOf('javascript:') === 0 || 'javascript:'.indexOf(url) === 0;
+        }
+
         this.fire = function () {
             var html = parameters.customHtml;
             if (html && html.type === 'JoinedVariable') {
                 var variables = html.getDefinition();
-                var value = '', varReturn, theVarValue, isVariable, hasValueSet;
+                var value = '', varReturn, theVarValue, isVariable, hasValueSet, escapedValue;
                 for (var i = 0; i < variables.length; i++) {
                     varReturn = parameters.buildVariable(variables[i]);
                     isVariable = TagManager.utils.isObject(variables[i]);
@@ -231,12 +262,15 @@
                             } else {
                                 value += 'mTmKpwoqM';
                             }
-                        } else if (TagManager.dom.isAttributeContext(value, 'href') || TagManager.dom.isAttributeContext(value, 'src')) {
-                            if (hasValueSet) {
-                                value += secureFilters.uri(theVarValue);
-                            }
                         } else if (hasValueSet) {
-                            value += secureFilters.html(theVarValue);
+                            if (TagManager.dom.isAttributeContext(value, 'href') || TagManager.dom.isAttributeContext(value, 'src')) {
+                                escapedValue = secureFilters.uri(theVarValue);
+                            } else {
+                                escapedValue = secureFilters.html(theVarValue);
+                            }
+                            if (!isScriptUrlStart(value, escapedValue, variables[i + 1])) {
+                                value += escapedValue;
+                            }
                         }
                     } else if (hasValueSet) {
                         // raw value entered by user, no escaping
