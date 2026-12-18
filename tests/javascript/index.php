@@ -2632,7 +2632,7 @@
         });
 
         test("Matomo TagManager Template CustomHtmlTag", function() {
-            expect(28);
+            expect(30);
             var templateToTest = 'CustomHtmlTag';
             var params = {document: document, customHtml: buildVariable('<div id="customHtmlTag1">my foo bar baz test</div><div id="customHtmlTag2">my test</div>')};
 
@@ -2743,6 +2743,18 @@
             var addedText = document.getElementById('customHtmlUrl');
             strictEqual(addedText.textContent, 'Title=JavaScript: guide', 'should keep a value in element text');
             addedText.parentNode.removeChild(addedText);
+
+            params.customHtml = buildVariable({joinedVariable: ['<template id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a></template>']});
+            fireTemplateTag(templateToTest, params);
+            var addedTemplate = document.getElementById('customHtmlUrl');
+            strictEqual(addedTemplate.content.querySelector('a').getAttribute('href'), '', 'should leave out a value that makes a href in a template a script URL');
+            addedTemplate.parentNode.removeChild(addedTemplate);
+
+            params.customHtml = buildVariable({joinedVariable: ['<noscript id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a></noscript>']});
+            fireTemplateTag(templateToTest, params);
+            var addedNoscript = document.getElementById('customHtmlUrl');
+            strictEqual(addedNoscript.textContent, '<a href="javascript:void%280%29">link</a>', 'should keep a value in noscript content, which is text when scripts run');
+            addedNoscript.parentNode.removeChild(addedNoscript);
         });
 
         test("Matomo TagManager Template EtrackerTag custom dimensions", function() {

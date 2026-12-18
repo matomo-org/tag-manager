@@ -203,6 +203,7 @@
         }
 
         var parseDocument = null;
+        var parsedUrls = [];
         var textAttributes = ['alt', 'aria-label', 'placeholder', 'title'];
 
         function addScriptUrls(root, urls)
@@ -224,22 +225,43 @@
             }
         }
 
-        function getScriptUrls(html, noscriptName)
+        function getScriptUrls(html, noscriptName, allAsMarkup)
         {
             var container = null;
-            if (parameters.document.contentType && parameters.document.contentType !== 'text/html') {
+            if (!allAsMarkup && parameters.document.contentType && parameters.document.contentType !== 'text/html') {
                 container = parameters.document.createElement('template');
             }
             if (!container || !container.content) {
+                // this document has no window, so nothing in it runs or loads
                 if (!parseDocument) {
                     parseDocument = parameters.document.implementation.createHTMLDocument('');
                 }
                 container = parseDocument.createElement('div');
             }
-            container.innerHTML = html.replace(/(<\/?)noscript/gi, '$1' + noscriptName);
+
+            if (allAsMarkup) {
+                html = html.replace(/<(\/?)([a-z])/gi, '<$1x-$2');
+            } else {
+                // scripts are disabled in this parse, but noscript content is text on the page
+                html = html.replace(/(<\/?)noscript/gi, '$1' + noscriptName);
+            }
+
+            var key = (container.content ? 'template' : 'div') + ' ' + html;
+            for (var i = 0; i < parsedUrls.length; i++) {
+                if (parsedUrls[i].key === key) {
+                    return parsedUrls[i].urls;
+                }
+            }
+
+            container.innerHTML = html;
             var urls = [];
             addScriptUrls(container.content || container, urls);
-            return urls.join('\n');
+            urls = urls.join('\n');
+
+            parsedUrls.unshift({key: key, urls: urls});
+            parsedUrls.length = Math.min(parsedUrls.length, 2);
+
+            return urls;
         }
 
         function getRemainingText(parts, index)
@@ -272,7 +294,11 @@
                 noscriptName = 'noscript';
             }
 
-            return getScriptUrls(html, noscriptName) !== getScriptUrls(htmlBefore + htmlAfter, noscriptName);
+            try {
+                return getScriptUrls(htmlBefore + htmlAfter, noscriptName) !== getScriptUrls(html, noscriptName);
+            } catch (e) {
+                return getScriptUrls(htmlBefore + htmlAfter, null, true) !== getScriptUrls(html, null, true);
+            }
         }
 
         this.fire = function () {
