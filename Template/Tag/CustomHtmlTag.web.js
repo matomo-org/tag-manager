@@ -196,20 +196,27 @@
         }
 
         var parseDocument = null;
-        var parsedUrls = [];
+        var rawTextNames = ['noembed', 'noframes', 'xmp', 'iframe', 'style', 'textarea', 'title'];
+        var animationAttributes = ['by', 'from', 'to', 'values'];
         var textAttributes = ['alt', 'aria-label', 'placeholder', 'title'];
 
         function addScriptUrls(root, urls)
         {
             var elements = root.querySelectorAll('*');
-            var i, j, attribute, url;
+            var i, j, attribute, name, url, isScriptUrl;
             for (i = 0; i < elements.length; i++) {
                 for (j = 0; j < elements[i].attributes.length; j++) {
                     attribute = elements[i].attributes[j];
+                    name = attribute.name.toLowerCase();
                     url = attribute.value.replace(/^[\x00-\x20]+/, '').replace(/[\t\n\r]/g, '');
-                    if (url.toLowerCase().indexOf('javascript:') === 0
-                        && TagManager.utils.indexOfArray(textAttributes, attribute.name.toLowerCase()) === -1) {
-                        urls.push(url);
+                    if (TagManager.utils.indexOfArray(animationAttributes, name) !== -1) {
+                        isScriptUrl = url.toLowerCase().indexOf('javascript:') !== -1;
+                    } else {
+                        isScriptUrl = url.toLowerCase().indexOf('javascript:') === 0
+                            && TagManager.utils.indexOfArray(textAttributes, name) === -1;
+                    }
+                    if (isScriptUrl) {
+                        urls.push([elements[i].nodeName, attribute.name, elements[i].getAttribute('attributeName'), url].join(' '));
                     }
                 }
                 if (elements[i].nodeName.toLowerCase() === 'template' && elements[i].content) {
@@ -218,13 +225,12 @@
             }
         }
 
-        function getScriptUrls(html, noscriptName, allAsMarkup)
+        function getScriptUrls(html, mode, noscriptName)
         {
-            var container = null;
-            if (!allAsMarkup && parameters.document.contentType && parameters.document.contentType !== 'text/html') {
-                container = parameters.document.createElement('template');
-            }
-            if (!container || !container.content) {
+            var container;
+            if (mode === 'xml') {
+                container = parameters.document.createElementNS('http://www.w3.org/1999/xhtml', 'template');
+            } else {
                 // this document has no window, so nothing in it runs or loads
                 if (!parseDocument) {
                     parseDocument = parameters.document.implementation.createHTMLDocument('');
@@ -232,66 +238,146 @@
                 container = parseDocument.createElement('div');
             }
 
-            if (allAsMarkup) {
+            if (mode === 'markup') {
                 html = html.replace(/<(\/?)([a-z])/gi, '<$1x-$2');
-            } else {
+            } else if (noscriptName) {
                 // scripts are disabled in this parse, but noscript content is text on the page
                 html = html.replace(/(<\/?)noscript/gi, '$1' + noscriptName);
-            }
-
-            var key = (container.content ? 'template' : 'div') + ' ' + html;
-            for (var i = 0; i < parsedUrls.length; i++) {
-                if (parsedUrls[i].key === key) {
-                    return parsedUrls[i].urls;
-                }
             }
 
             container.innerHTML = html;
             var urls = [];
             addScriptUrls(container.content || container, urls);
-            urls = urls.join('\n');
-
-            parsedUrls.unshift({key: key, urls: urls});
-            parsedUrls.length = Math.min(parsedUrls.length, 2);
-
-            return urls;
+            return urls.join('\n');
         }
 
-        function getRemainingText(parts, index)
+        function getParseMode(html)
         {
-            var text = '';
-            for (var j = index + 1; j < parts.length; j++) {
-                if (TagManager.utils.isString(parts[j])) {
-                    text += parts[j];
+            var implementation = parameters.document.implementation;
+            if (!implementation || !implementation.createHTMLDocument) {
+                return null;
+            }
+            if (!parameters.document.contentType || parameters.document.contentType === 'text/html') {
+                return 'html';
+            }
+            if (parameters.document.createElementNS
+                && parameters.document.createElementNS('http://www.w3.org/1999/xhtml', 'template').content) {
+                try {
+                    getScriptUrls(html, 'xml');
+                    return 'xml';
+                } catch (e) {
                 }
             }
-            return text;
+            return 'markup';
         }
 
-        function changesScriptUrl(htmlBefore, escapedValue, htmlAfter)
+        function getNoscriptName(html)
         {
-            var html = htmlBefore + escapedValue + htmlAfter;
-            var lowerHtml = html.toLowerCase();
-            var rawTextNames = ['noembed', 'noframes', 'xmp'];
-            var noscriptName = null;
+            if (!/<\/?noscript/i.test(html)) {
+                return '';
+            }
             for (var i = 0; i < rawTextNames.length; i++) {
-                if (lowerHtml.indexOf(rawTextNames[i]) === -1) {
-                    noscriptName = rawTextNames[i];
-                    break;
+                if (!new RegExp('<\\/?' + rawTextNames[i], 'i').test(html)) {
+                    return rawTextNames[i];
                 }
             }
-            if (!noscriptName) {
-                if (lowerHtml.indexOf('noscript') !== -1) {
-                    return true;
+            return null;
+        }
+
+        function setFillers(pieces)
+        {
+            var inTag = false, quote = '', previous = '', previousSolid = '';
+            var i, j, character;
+            for (i = 0; i < pieces.length; i++) {
+                if (!TagManager.utils.isString(pieces[i])) {
+                    if (!inTag && previous === '<') {
+                        pieces[i].filler = 'x';
+                    } else if (!inTag || quote) {
+                        pieces[i].filler = '';
+                    } else if (previousSolid === '<' || previousSolid === '/' || previousSolid === '=') {
+                        pieces[i].filler = 'x';
+                    } else {
+                        // a different name for each place, so that attribute names do not repeat
+                        pieces[i].filler = 'x' + i;
+                    }
                 }
-                noscriptName = 'noscript';
+                var text = TagManager.utils.isString(pieces[i]) ? pieces[i] : pieces[i].filler;
+                for (j = 0; j < text.length; j++) {
+                    character = text.charAt(j);
+                    if (quote) {
+                        if (character === quote) {
+                            quote = '';
+                        }
+                    } else if (inTag) {
+                        if (character === '>') {
+                            inTag = false;
+                        } else if ((character === '"' || character === "'") && previousSolid === '=') {
+                            quote = character;
+                        }
+                    } else if (previous === '<' && /[a-z\/]/i.test(character)) {
+                        inTag = true;
+                    }
+                    previous = character;
+                    if (!/\s/.test(character)) {
+                        previousSolid = character;
+                    }
+                }
+            }
+        }
+
+        function joinPieces(pieces, keep)
+        {
+            var html = '';
+            var index = 0;
+            for (var i = 0; i < pieces.length; i++) {
+                if (TagManager.utils.isString(pieces[i])) {
+                    html += pieces[i];
+                } else {
+                    html += keep[index] ? pieces[i].value : pieces[i].filler;
+                    index++;
+                }
+            }
+            return html;
+        }
+
+        function leaveOutScriptUrlValues(pieces)
+        {
+            var keep = [];
+            var checked = [];
+            var i;
+            for (i = 0; i < pieces.length; i++) {
+                if (!TagManager.utils.isString(pieces[i])) {
+                    checked.push(pieces[i]);
+                }
+            }
+            setFillers(pieces);
+            if (!checked.length) {
+                return joinPieces(pieces, keep);
             }
 
-            try {
-                return getScriptUrls(htmlBefore + htmlAfter, noscriptName) !== getScriptUrls(html, noscriptName);
-            } catch (e) {
-                return getScriptUrls(htmlBefore + htmlAfter, null, true) !== getScriptUrls(html, null, true);
+            var html = joinPieces(pieces, keep);
+            var mode = getParseMode(html);
+            var noscriptName = mode === 'html' ? getNoscriptName(html) : '';
+            var urls = null;
+            if (mode && noscriptName !== null) {
+                urls = getScriptUrls(html, mode, noscriptName);
             }
+
+            for (i = 0; i < checked.length; i++) {
+                keep[i] = urls !== null && !(mode === 'markup' && checked[i].filler);
+                if (keep[i]) {
+                    try {
+                        keep[i] = getScriptUrls(joinPieces(pieces, keep), mode, noscriptName) === urls;
+                    } catch (e) {
+                        keep[i] = false;
+                    }
+                }
+                if (!keep[i]) {
+                    TagManager.debug.log('Custom HTML tag: the value of variable "' + checked[i].name + '" was left out');
+                }
+            }
+
+            return joinPieces(pieces, keep);
         }
 
         this.fire = function () {
@@ -299,6 +385,7 @@
             if (html && html.type === 'JoinedVariable') {
                 var variables = html.getDefinition();
                 var value = '', varReturn, theVarValue, isVariable, hasValueSet, escapedValue;
+                var pieces = [], piecesLength = 0;
                 for (var i = 0; i < variables.length; i++) {
                     varReturn = parameters.buildVariable(variables[i]);
                     isVariable = TagManager.utils.isObject(variables[i]);
@@ -329,18 +416,17 @@
                             } else {
                                 escapedValue = secureFilters.html(theVarValue);
                             }
-                            if (changesScriptUrl(value, escapedValue, getRemainingText(variables, i))) {
-                                TagManager.debug.log('Custom HTML tag: a variable value was left out of an attribute');
-                            } else {
-                                value += escapedValue;
-                            }
+                            pieces.push(value.substring(piecesLength), {value: escapedValue, name: variables[i].name});
+                            value += escapedValue;
+                            piecesLength = value.length;
                         }
                     } else if (hasValueSet) {
                         // raw value entered by user, no escaping
                         value += theVarValue;
                     }
                 }
-                html = value;
+                pieces.push(value.substring(piecesLength));
+                html = leaveOutScriptUrlValues(pieces);
             } else {
                 html = html.get();
             }
