@@ -2632,7 +2632,7 @@
         });
 
         test("Matomo TagManager Template CustomHtmlTag", function() {
-            expect(11);
+            expect(42);
             var templateToTest = 'CustomHtmlTag';
             var params = {document: document, customHtml: buildVariable('<div id="customHtmlTag1">my foo bar baz test</div><div id="customHtmlTag2">my test</div>')};
 
@@ -2707,6 +2707,104 @@
             var addedStyle4 = document.getElementById('customStyleTag4');
             strictEqual('window.MatomoTagManager.customHtmlDataStore[1]', addedStyle4.innerText, 'should have added element to start of head');
             document.head.removeChild(addedStyle4);
+
+            function textVariable(value) {
+                return {type: 'mytype2', name: 'myname2', Variable: {get: function () { return value; }}};
+            }
+
+            function fireAndGetUrl(parts, attributeName) {
+                params.customHtml = buildVariable({joinedVariable: parts});
+                fireTemplateTag(templateToTest, params);
+                var addedElement = document.getElementById('customHtmlUrl');
+                var url = addedElement.getAttribute(attributeName || (addedElement.hasAttribute('src') ? 'src' : 'href'));
+                addedElement.parentNode.removeChild(addedElement);
+                return url;
+            }
+
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('https://www.example.com/page?a=1&b=2'), '">link</a>']), 'https://www.example.com/page?a=1&b=2', 'should keep an absolute URL in a href attribute');
+            strictEqual(fireAndGetUrl(['<img id="customHtmlUrl" src="', textVariable('/images/pixel.png'), '">']), '/images/pixel.png', 'should keep a relative URL in a src attribute');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('https'), '://www.example.com/">link</a>']), 'https://www.example.com/', 'should keep a scheme set by a variable');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('page'), '.html">link</a>']), 'page.html', 'should keep a relative path set by a variable');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('mailto:info@example.com'), '">link</a>']), 'mailto:info@example.com', 'should keep a mailto URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('tel:+1234567'), '">link</a>']), 'tel:+1234567', 'should keep a tel URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl"\nhref="', textVariable('https://www.example.com/'), '">link</a>']), 'https://www.example.com/', 'should keep a URL in an attribute on a new line');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="javascript:void(0)">', textVariable('link'), '</a>']), 'javascript:void(0)', 'should keep a script URL written in the HTML');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="javascript:void(', textVariable('1'), ')">link</a>']), 'javascript:void()', 'should not add a variable to a script URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="', textVariable('JavaScript:void(0)'), '">link</a>']), '', 'should leave out a value that makes a href a script URL');
+            strictEqual(fireAndGetUrl(['<form id="customHtmlUrl" action="', textVariable('javascript:void(0)'), '"></form>'], 'action'), '', 'should leave out a value that makes an action a script URL');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href=', textVariable('javascript:void(0)'), '>link</a>']), 'x', 'should replace a value that makes an unquoted href a script URL');
+            strictEqual(fireAndGetUrl(['<img id="customHtmlUrl" src="https://www.example.com/pixel.png?lang=', textVariable('ja'), textVariable('JP'), '">']), 'https://www.example.com/pixel.png?lang=jaJP', 'should keep adjacent variable values');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" title="<b>Help</b>" href="', textVariable('javascript:void(0)'), '">link</a>']), '', 'should leave out a value after markup in another attribute');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" href="https://www.example.com/search?q=', textVariable('javascript: guide'), '">link</a>']), 'https://www.example.com/search?q=javascript: guide', 'should keep a value in a query string');
+            strictEqual(fireAndGetUrl(['<img id="customHtmlUrl" alt="', textVariable('JavaScript: guide'), '">'], 'alt'), 'JavaScript: guide', 'should keep a value in an alt attribute');
+
+            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl">Title=', textVariable('JavaScript: guide'), '</div>']});
+            fireTemplateTag(templateToTest, params);
+            var addedText = document.getElementById('customHtmlUrl');
+            strictEqual(addedText.textContent, 'Title=JavaScript: guide', 'should keep a value in element text');
+            addedText.parentNode.removeChild(addedText);
+
+            params.customHtml = buildVariable({joinedVariable: ['<template id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a></template>']});
+            fireTemplateTag(templateToTest, params);
+            var addedTemplate = document.getElementById('customHtmlUrl');
+            strictEqual(addedTemplate.content.querySelector('a').getAttribute('href'), '', 'should leave out a value that makes a href in a template a script URL');
+            addedTemplate.parentNode.removeChild(addedTemplate);
+
+            params.customHtml = buildVariable({joinedVariable: ['<noscript id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a></noscript>']});
+            fireTemplateTag(templateToTest, params);
+            var addedNoscript = document.getElementById('customHtmlUrl');
+            strictEqual(addedNoscript.textContent, '<a href="javascript:void%280%29">link</a>', 'should keep a value in noscript content, which is text when scripts run');
+            addedNoscript.parentNode.removeChild(addedNoscript);
+
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" class=', textVariable('button'), ' href="javascript:void(0)">link</a>'], 'class'), 'button', 'should keep a value in an unquoted attribute');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" title="Next >" class=', textVariable('button'), ' href="javascript:void(0)">link</a>'], 'class'), 'button', 'should keep a value in an unquoted attribute after a quoted attribute with markup characters');
+            strictEqual(fireAndGetUrl(['<a id="customHtmlUrl" data-x', textVariable(' href'), '="javascript:void(0)">link</a>'], 'href'), null, 'should leave out a value that moves a script URL to another attribute');
+
+            params.customHtml = buildVariable({joinedVariable: ['<p id="customHtmlUrl">', textVariable('noembed noframes xmp'), '</p><noscript id="customHtmlNoscript"><img src="pixel.png"></noscript>']});
+            fireTemplateTag(templateToTest, params);
+            var addedParagraph = document.getElementById('customHtmlUrl');
+            strictEqual(addedParagraph.textContent, 'noembed noframes xmp', 'should keep element text next to noscript content');
+            addedParagraph.parentNode.removeChild(addedParagraph);
+            document.getElementById('customHtmlNoscript').parentNode.removeChild(document.getElementById('customHtmlNoscript'));
+
+            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl"><noembed></noembed><noframes></noframes><xmp></xmp><iframe></iframe><style></style><textarea></textarea><title></title><noscript></noscript><a href="', textVariable('/page'), '">link</a></div>']});
+            fireTemplateTag(templateToTest, params);
+            var addedDiv = document.getElementById('customHtmlUrl');
+            strictEqual(addedDiv.querySelector('a').getAttribute('href'), '', 'should leave out values when the HTML cannot be checked');
+            addedDiv.parentNode.removeChild(addedDiv);
+
+            params.customHtml = buildVariable({joinedVariable: ['<svg id="customHtmlUrl"><a><animate attributeName="href" values="0;', textVariable('javascript:void(0)'), '"/></a></svg>']});
+            fireTemplateTag(templateToTest, params);
+            var addedSvg = document.getElementById('customHtmlUrl');
+            strictEqual(addedSvg.querySelector('animate').getAttribute('values'), '0;', 'should leave out a value that adds a script URL to an animation');
+            addedSvg.parentNode.removeChild(addedSvg);
+
+            var originalDebugLog = window.MatomoTagManager.debug.log;
+            var debugMessages = [];
+            window.MatomoTagManager.debug.log = function (message) { debugMessages.push(message); };
+            fireAndGetUrl(['<a id="customHtmlUrl" href="', {type: 'mytype2', name: 'linkTarget', Variable: {get: function () { return 'javascript:void(0)'; }}}, '">link</a>']);
+            window.MatomoTagManager.debug.log = originalDebugLog;
+            strictEqual(debugMessages.join('|'), 'Custom HTML tag: the value of variable "linkTarget" was left out', 'should log the name of a variable that was left out');
+
+            var xhtmlDocument = document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'html', null);
+            xhtmlDocument.documentElement.appendChild(xhtmlDocument.createElementNS('http://www.w3.org/1999/xhtml', 'head'));
+            xhtmlDocument.documentElement.appendChild(xhtmlDocument.createElementNS('http://www.w3.org/1999/xhtml', 'body'));
+            var xhtmlParams = {document: xhtmlDocument};
+
+            function fireXhtml(parts) {
+                xhtmlParams.customHtml = buildVariable({joinedVariable: parts});
+                fireTemplateTag(templateToTest, xhtmlParams);
+                var addedElement = xhtmlDocument.getElementById('customHtmlUrl');
+                addedElement.parentNode.removeChild(addedElement);
+                return addedElement;
+            }
+
+            strictEqual(fireXhtml(['<a id="customHtmlUrl" href="', textVariable('javascript:void(0)'), '">link</a>']).getAttribute('href'), '', 'should leave out a value that makes a href a script URL in an XHTML document');
+            strictEqual(fireXhtml(['<img id="customHtmlUrl" ', textVariable('alt'), '="image" />']).getAttribute('alt'), 'image', 'should keep a value used as an attribute name in an XHTML document');
+            strictEqual(fireXhtml(['<img id="customHtmlUrl" ', textVariable('alt'), '="image" ', textVariable('title'), '="image" />']).getAttribute('title'), 'image', 'should keep values used as two attribute names in an XHTML document');
+            var xhtmlDiv = fireXhtml(['<div id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a><img src="/pixel.png?a&amp', textVariable(';b'), '" /></div>']);
+            strictEqual(xhtmlDiv.getElementsByTagName('a')[0].getAttribute('href'), '', 'should leave out a script URL when the HTML is not valid XML without the values');
+            strictEqual(xhtmlDiv.getElementsByTagName('img')[0].getAttribute('src'), '/pixel.png?a&b', 'should keep other values when the HTML is not valid XML without the values');
         });
 
         test("Matomo TagManager Template EtrackerTag custom dimensions", function() {
