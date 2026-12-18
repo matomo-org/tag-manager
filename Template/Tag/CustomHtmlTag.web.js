@@ -202,35 +202,77 @@
             }
         }
 
-        function isScriptUrlStart(htmlBefore, escapedValue, nextPart)
+        var parseDocument = null;
+        var textAttributes = ['alt', 'aria-label', 'placeholder', 'title'];
+
+        function addScriptUrls(root, urls)
         {
-            var tag = htmlBefore.substring(htmlBefore.lastIndexOf('<'));
-            var equalsPos = tag.lastIndexOf('=');
-            if (tag.charAt(0) !== '<' || equalsPos === -1) {
-                return false;
-            }
-
-            var attributeValue = tag.substring(equalsPos + 1).replace(/^[\t\n\f\r ]+/, '');
-            var quote = attributeValue.charAt(0);
-            if (quote === '"' || quote === "'") {
-                attributeValue = attributeValue.substring(1);
-                if (attributeValue.indexOf(quote) !== -1) {
-                    return false;
+            var elements = root.querySelectorAll('*');
+            var i, j, attribute, url;
+            for (i = 0; i < elements.length; i++) {
+                for (j = 0; j < elements[i].attributes.length; j++) {
+                    attribute = elements[i].attributes[j];
+                    url = attribute.value.replace(/^[\x00-\x20]+/, '').replace(/[\t\n\r]/g, '');
+                    if (url.toLowerCase().indexOf('javascript:') === 0
+                        && TagManager.utils.indexOfArray(textAttributes, attribute.name.toLowerCase()) === -1) {
+                        urls.push(url);
+                    }
                 }
-            } else if (/[\t\n\f\r >]/.test(attributeValue)) {
-                return false;
+                if (elements[i].nodeName.toLowerCase() === 'template' && elements[i].content) {
+                    addScriptUrls(elements[i].content, urls);
+                }
+            }
+        }
+
+        function getScriptUrls(html, noscriptName)
+        {
+            var container = null;
+            if (parameters.document.contentType && parameters.document.contentType !== 'text/html') {
+                container = parameters.document.createElement('template');
+            }
+            if (!container || !container.content) {
+                if (!parseDocument) {
+                    parseDocument = parameters.document.implementation.createHTMLDocument('');
+                }
+                container = parseDocument.createElement('div');
+            }
+            container.innerHTML = html.replace(/(<\/?)noscript/gi, '$1' + noscriptName);
+            var urls = [];
+            addScriptUrls(container.content || container, urls);
+            return urls.join('\n');
+        }
+
+        function getRemainingText(parts, index)
+        {
+            var text = '';
+            for (var j = index + 1; j < parts.length; j++) {
+                if (TagManager.utils.isString(parts[j])) {
+                    text += parts[j];
+                }
+            }
+            return text;
+        }
+
+        function changesScriptUrl(htmlBefore, escapedValue, htmlAfter)
+        {
+            var html = htmlBefore + escapedValue + htmlAfter;
+            var lowerHtml = html.toLowerCase();
+            var rawTextNames = ['noembed', 'noframes', 'xmp'];
+            var noscriptName = null;
+            for (var i = 0; i < rawTextNames.length; i++) {
+                if (lowerHtml.indexOf(rawTextNames[i]) === -1) {
+                    noscriptName = rawTextNames[i];
+                    break;
+                }
+            }
+            if (!noscriptName) {
+                if (lowerHtml.indexOf('noscript') !== -1) {
+                    return true;
+                }
+                noscriptName = 'noscript';
             }
 
-            attributeValue += escapedValue;
-            if (TagManager.utils.isString(nextPart)) {
-                attributeValue += nextPart;
-            }
-
-            var textarea = parameters.document.createElement('textarea');
-            textarea.innerHTML = attributeValue;
-            var url = textarea.value.replace(/^[\x00-\x20]+/, '').replace(/[\t\n\r]/g, '').toLowerCase();
-
-            return url.indexOf('javascript:') === 0 || 'javascript:'.indexOf(url) === 0;
+            return getScriptUrls(html, noscriptName) !== getScriptUrls(htmlBefore + htmlAfter, noscriptName);
         }
 
         this.fire = function () {
@@ -268,7 +310,9 @@
                             } else {
                                 escapedValue = secureFilters.html(theVarValue);
                             }
-                            if (!isScriptUrlStart(value, escapedValue, variables[i + 1])) {
+                            if (changesScriptUrl(value, escapedValue, getRemainingText(variables, i))) {
+                                TagManager.debug.log('Custom HTML tag: a variable value was left out of an attribute');
+                            } else {
                                 value += escapedValue;
                             }
                         }
