@@ -2632,7 +2632,7 @@
         });
 
         test("Matomo TagManager Template CustomHtmlTag", function() {
-            expect(42);
+            expect(45);
             var templateToTest = 'CustomHtmlTag';
             var params = {document: document, customHtml: buildVariable('<div id="customHtmlTag1">my foo bar baz test</div><div id="customHtmlTag2">my test</div>')};
 
@@ -2767,10 +2767,22 @@
             addedParagraph.parentNode.removeChild(addedParagraph);
             document.getElementById('customHtmlNoscript').parentNode.removeChild(document.getElementById('customHtmlNoscript'));
 
-            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl"><noembed></noembed><noframes></noframes><xmp></xmp><iframe></iframe><style></style><textarea></textarea><title></title><noscript></noscript><a href="', textVariable('/page'), '">link</a></div>']});
+            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl"><noembed></noembed><noframes></noframes><xmp></xmp><iframe></iframe><style></style><noscript></noscript><a href="', textVariable('/page'), '">link</a></div>']});
             fireTemplateTag(templateToTest, params);
             var addedDiv = document.getElementById('customHtmlUrl');
             strictEqual(addedDiv.querySelector('a').getAttribute('href'), '', 'should leave out values when the HTML cannot be checked');
+            addedDiv.parentNode.removeChild(addedDiv);
+
+            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl"><svg><noscript><xmp><a href="', textVariable('javascript:void(0)'), '">link</a></xmp></noscript></svg><noembed></noembed><noframes></noframes><iframe></iframe><style></style><textarea></textarea></div>']});
+            fireTemplateTag(templateToTest, params);
+            addedDiv = document.getElementById('customHtmlUrl');
+            strictEqual(addedDiv.querySelector('a').getAttribute('href'), '', 'should leave out values in noscript content in SVG when the HTML cannot be checked');
+            addedDiv.parentNode.removeChild(addedDiv);
+
+            params.customHtml = buildVariable({joinedVariable: ['<div id="customHtmlUrl"><select><noscript><input formaction="', textVariable('javascript:void(0)'), '"></noscript></select><noembed></noembed><noframes></noframes><xmp></xmp><iframe></iframe><style></style></div>']});
+            fireTemplateTag(templateToTest, params);
+            addedDiv = document.getElementById('customHtmlUrl');
+            strictEqual(addedDiv.querySelectorAll('[formaction^="javascript"]').length, 0, 'should leave out values in noscript content in a select when the HTML cannot be checked');
             addedDiv.parentNode.removeChild(addedDiv);
 
             params.customHtml = buildVariable({joinedVariable: ['<svg id="customHtmlUrl"><a><animate attributeName="href" values="0;', textVariable('javascript:void(0)'), '"/></a></svg>']});
@@ -2805,6 +2817,8 @@
             var xhtmlDiv = fireXhtml(['<div id="customHtmlUrl"><a href="', textVariable('javascript:void(0)'), '">link</a><img src="/pixel.png?a&amp', textVariable(';b'), '" /></div>']);
             strictEqual(xhtmlDiv.getElementsByTagName('a')[0].getAttribute('href'), '', 'should leave out a script URL when the HTML is not valid XML without the values');
             strictEqual(xhtmlDiv.getElementsByTagName('img')[0].getAttribute('src'), '/pixel.png?a&b', 'should keep other values when the HTML is not valid XML without the values');
+            xhtmlDiv = fireXhtml(['<div id="customHtmlUrl"><_:a xmlns:_="http://www.w3.org/1999/xhtml" href="', textVariable('javascript:void(0)'), '">link</_:a><img src="/pixel.png?a&amp', textVariable(';b'), '" /></div>']);
+            strictEqual(xhtmlDiv.getElementsByTagNameNS('http://www.w3.org/1999/xhtml', 'a')[0].getAttribute('href'), '', 'should leave out a script URL on a prefixed element when the HTML is not valid XML without the values');
         });
 
         test("Matomo TagManager Template EtrackerTag custom dimensions", function() {

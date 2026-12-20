@@ -196,7 +196,7 @@
         }
 
         var parseDocument = null;
-        var rawTextNames = ['noembed', 'noframes', 'xmp', 'iframe', 'style', 'textarea', 'title'];
+        var rawTextNames = ['noembed', 'noframes', 'xmp', 'iframe', 'style'];
         var animationAttributes = ['by', 'from', 'to', 'values'];
         var textAttributes = ['alt', 'aria-label', 'placeholder', 'title'];
 
@@ -239,7 +239,7 @@
             }
 
             if (mode === 'markup') {
-                html = html.replace(/<(\/?)([a-z])/gi, '<$1x-$2');
+                html = html.replace(/<(\/?)(?![\s!?\/<>])/g, '<$1x-');
             } else if (noscriptName) {
                 // scripts are disabled in this parse, but noscript content is text on the page
                 html = html.replace(/(<\/?)noscript/gi, '$1' + noscriptName);
