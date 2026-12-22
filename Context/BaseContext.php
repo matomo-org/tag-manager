@@ -160,7 +160,7 @@ abstract class BaseContext
             if (!empty($trigger['conditions'])) {
                 foreach ($trigger['conditions'] as $condition) {
                     if (!empty($condition['actual'])) {
-                        $actual = $this->variableToArray($container, $condition['actual']);
+                        $actual = is_scalar($condition['actual']) && !is_bool($condition['actual']) ? $this->variableToArray($container, $condition['actual']) : null;
                         if ($actual) {
                             $conditions[] = [
                                 'actual' => $actual,
