@@ -327,6 +327,19 @@ class API extends \Piwik\Plugin\API
         return $templateMetadata->formatTemplates($variablesInContext);
     }
 
+    private function checkConditionActualValues($conditions): void
+    {
+        if (!is_array($conditions)) {
+            return;
+        }
+
+        foreach ($conditions as $index => $condition) {
+            if (is_array($condition) && isset($condition['actual']) && (!is_scalar($condition['actual']) || is_bool($condition['actual']))) {
+                throw new BadRequestException(Piwik::translate('TagManager_ErrorArrayMissingValue', ['actual', Piwik::translate('TagManager_Conditions'), $index]));
+            }
+        }
+    }
+
     private function unsanitizeAssocArray($parameters)
     {
         if (!empty($parameters) && is_array($parameters)) {
@@ -786,6 +799,7 @@ class API extends \Piwik\Plugin\API
 
         $parameters = $this->unsanitizeAssocArray($parameters);
         $conditions = $this->unsanitizeAssocArray($conditions);
+        $this->checkConditionActualValues($conditions);
 
         return $this->applyDraftChange($idSite, $idContainer, function () use ($idSite, $idContainerVersion, $type, $name, $parameters, $conditions, $description) {
             return $this->triggers->addContainerTrigger($idSite, $idContainerVersion, $type, $name, $parameters, $conditions, $description);
@@ -820,6 +834,7 @@ class API extends \Piwik\Plugin\API
 
         $parameters = $this->unsanitizeAssocArray($parameters);
         $conditions = $this->unsanitizeAssocArray($conditions);
+        $this->checkConditionActualValues($conditions);
 
         return $this->applyDraftChange($idSite, $idContainer, function () use ($idSite, $idContainerVersion, $idTrigger, $name, $parameters, $conditions, $description) {
             return $this->triggers->updateContainerTrigger($idSite, $idContainerVersion, $idTrigger, $name, $parameters, $conditions, $description);
