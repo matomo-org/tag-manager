@@ -207,7 +207,7 @@
         "CookieVariableUrlDecodeDescription": "Falls aktiviert, wird der Wert decodiert",
         "CookieVariableUrlDecodeTitle": "Cookie URI-decodieren",
         "CookieYesTagDescription": "CookieYes ist eine Cookie-Einwilligungs-Lösung, die dabei hilft, dass Ihre Website DSGVO- und CCPA-Konformität erreicht.",
-        "CookieYesTagWebsiteKeyDescription": "Geben Sie Ihren Website-Schlüssel von CookieYes ein. Um diesen zu ermitteln, melden Sie sich in Ihrem CookieYes-Konto an, wählen Sie Ihre Website im Dropdown-Menü in der Kopfzeile aus, navigieren Sie zu den erweiterten Einstellungen, klicken Sie auf „Installationscode erhalten“ und kopieren Sie Ihren %1$sWebsite-Schlüssel%2$s aus dem „src“-Attribut (z. B. „src=\"https://cdn-cookieyes.com/client_data/%1$sIHR_WEBSITE_SCHLÜSSEL%2$s/script.js\"“).",
+        "CookieYesTagWebsiteKeyDescription": "Geben Sie Ihren Website-Schlüssel von CookieYes ein. Um diesen zu ermitteln, melden Sie sich in Ihrem CookieYes-Konto an, wählen Sie Ihre Website im Dropdown-Menü in der Kopfzeile aus, navigieren Sie zu den erweiterten Einstellungen, klicken Sie auf „Installationscode erhalten“ und kopieren Sie Ihren %1$sWebsite-Schlüssel%2$s aus dem „src“-Attribut (z. B. src=\"https://cdn-cookieyes.com/client_data/%1$sIHR_WEBSITE_SCHLÜSSEL%2$s/script.js\").",
         "CookieYesTagWebsiteKeyTitle": "Website-Schlüssel",
         "CookiebotTagDescription": "Cookiebot CMP macht die Verwendung von Cookies und Online-Tracking Ihrer Seite DSGVO-konform.",
         "CookiebotTagHelp": "Richten Sie Ihr Cookie-Banner mit Cookiebot ein",
