@@ -936,6 +936,7 @@
         "AllDownloadsClickTriggerDownloadExtensionsTitle": "Download Extensions",
         "AllDownloadsClickTriggerDownloadExtensionsDescription": "Comma separated list of file extensions which will be considered as a download.",
         "CustomEventTriggerEventNameDescription": "The name of the event that is pushed to the Data-Layer. For example you can push an event by adding this to your website: _mtm.push({\"event\": \"my-custom-event\"});",
+        "CustomEventTriggerEventNameInvalid": "The event name \"mtm.CustomEvent\" is reserved and cannot be used.",
         "ElementVisibilityTriggerSelectionMethodTitle": "Selection Method",
         "ElementVisibilityTriggerSelectionMethodDescription": "Select the way you want to identify an element you want to select.",
         "ElementVisibilityTriggerCssSelectorTitle": "CSS Selector",

@@ -126,6 +126,29 @@ class TriggerTest extends IntegrationTestCase
         $this->addContainerTrigger($this->idSite, $this->containerVersion1, $type = null, 'MyName', $parameters = ['eventName' => ''], []);
     }
 
+    public function testAddContainerTriggerRejectsReservedEventName()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('The event name "mtm.CustomEvent" is reserved and cannot be used.');
+
+        $this->addContainerTrigger($this->idSite, $this->containerVersion1, CustomEventTrigger::ID, 'MyName', ['eventName' => 'mtm.CustomEvent'], []);
+    }
+
+    public function testUpdateContainerTriggerRejectsReservedEventName()
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('The event name "mtm.CustomEvent" is reserved and cannot be used.');
+
+        $this->updateContainerTrigger($this->idSite, $this->containerVersion1, $this->idTrigger1, 'MyName', ['eventName' => 'mtm.CustomEvent'], []);
+    }
+
+    public function testAddContainerTriggerAllowsOtherEventNames()
+    {
+        $idTrigger = $this->addContainerTrigger($this->idSite, $this->containerVersion1, CustomEventTrigger::ID, 'OtherName', ['eventName' => 'mtm.CustomEventOther'], []);
+
+        $this->assertSame(2, $idTrigger);
+    }
+
     public function testAddContainerTriggerInvalidCondition()
     {
         $this->expectException(\Piwik\Validators\Exception::class);
