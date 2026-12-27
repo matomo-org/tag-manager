@@ -10,7 +10,7 @@
 
         function isMatchingEvent(value) {
             var eventName = parameters.get('eventName');
-            return eventName && TagManager.utils.isObject(value) && 'event' in value && value.event === eventName;
+            return eventName && eventName !== 'mtm.CustomEvent' && TagManager.utils.isObject(value) && 'event' in value && value.event === eventName;
         }
 
         // we are catching all events that have been triggered before the container has been set up

@@ -37,6 +37,11 @@ class CustomEventTrigger extends BaseTrigger
                 $field->customFieldComponent = self::FIELD_VARIABLE_COMPONENT;
                 $field->validators[] = new NotEmpty();
                 $field->validators[] = new CharacterLength($min = 1, $max = 300);
+                $field->validate = function ($value) {
+                    if ($value === 'mtm.CustomEvent') {
+                        throw new \Exception(Piwik::translate('TagManager_CustomEventTriggerEventNameInvalid'));
+                    }
+                };
             }),
         );
     }

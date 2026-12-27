@@ -2042,7 +2042,7 @@
         });
 
         test("Matomo TagManager Template CustomEventTrigger", function() {
-            expect(3);
+            expect(6);
             var templateToTest = 'CustomEventTrigger';
 
             var defaultParameters = {eventName: buildVariable('fooBarBaz')};
@@ -2056,6 +2056,31 @@
 
             _mtm.push({'event': 'fooBarBaz'});
             deepEqual([{"event": 'mtm.CustomEvent', 'mtm.customEventMatch': 'fooBarBaz'}], events, 'should have posted the event now as the requested event was triggered');
+
+            var missedContainer = buildContainer({});
+            missedContainer.dataLayer.push({'event': 'mtm.CustomEvent'});
+            var missedTrigger = new TagManagerTemplate.Trigger.CustomEventTrigger(
+                new MatomoTagManager.TemplateParameters({eventName: 'mtm.CustomEvent', container: missedContainer}),
+                MatomoTagManager
+            );
+            var missedEvents = [];
+            missedTrigger.setUp(function (event) { missedEvents.push(event); });
+            deepEqual([], missedEvents, 'does not replay mtm.CustomEvent events that occurred before setup');
+
+            var recursionContainer = buildContainer({});
+            var recursionTrigger = new TagManagerTemplate.Trigger.CustomEventTrigger(
+                new MatomoTagManager.TemplateParameters({eventName: 'mtm.CustomEvent', container: recursionContainer}),
+                MatomoTagManager
+            );
+            var recursionError;
+            recursionTrigger.setUp(function (event) { recursionContainer.dataLayer.push(event); });
+            try {
+                recursionContainer.dataLayer.push({'event': 'mtm.CustomEvent'});
+            } catch (error) {
+                recursionError = error;
+            }
+            strictEqual(undefined, recursionError, 'does not recurse when the matched event is mtm.CustomEvent');
+            deepEqual([{'event': 'mtm.CustomEvent'}], recursionContainer.dataLayer.events, 'does not push a second mtm.CustomEvent');
         });
 
         test("Matomo TagManager Template AllElementsClick", function() {
