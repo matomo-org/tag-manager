@@ -1336,7 +1336,7 @@
 
                                 for (j = 0; j < tags.length; j++) {
                                     if (tags[j].hasBlockTrigger(self)) {
-                                        tags[j].block();
+                                        tags[j].block(self);
                                         tags[j].addDebugValues(result.tags, 'Block');
                                     } else if (tags[j].hasFireTrigger(self)) {
                                         // todo we could further optimize this that when a trigger is no longer needed because
@@ -1420,6 +1420,8 @@
                 this.endDate = tag.endDate ? tag.endDate : null;
                 this.numExecuted = 0;
                 this.blocked = false;
+                this.blockedUntilReload = false;
+                this.numBlocks = 0;
                 this.parameters = tag.parameters || {};
                 this.isTagFireLimitAllowedInPreviewMode = container.isTagFireLimitAllowedInPreviewMode || false;
                 var self = this;
@@ -1495,17 +1497,33 @@
                 };
 
                 this.fire = function () {
-                    if (this.fireDelay) {
+                    if (this.fireDelay && !this.blocked) {
+                        var numBlocks = this.numBlocks;
                         setTimeout(function () {
-                            self._doFire();
+                            // a block during the delay cancels the fire, even when that block has already ended
+                            if (self.numBlocks === numBlocks) {
+                                self._doFire();
+                            }
                         }, this.fireDelay);
                     } else {
                         return this._doFire();
                     }
                 };
 
-                this.block = function () {
+                this.block = function (trigger) {
                     this.blocked = true;
+                    this.numBlocks++;
+
+                    if (!trigger || utils.indexOfArray(Tag.EVENT_ONLY_BLOCK_TRIGGERS, trigger.type) === -1) {
+                        this.blockedUntilReload = true;
+                    }
+
+                    if (!this.blockedUntilReload) {
+                        // needs to be a task, as microtasks would run before the listeners of the fire triggers
+                        setTimeout(function () {
+                            self.blocked = self.blockedUntilReload;
+                        }, 0);
+                    }
                 };
 
                 this.hasFireTrigger = function (trigger) {
@@ -1560,6 +1578,7 @@
             Tag.FIRE_LIMIT_ONCE_24HOURS = 'once_24hours';
             Tag.FIRE_LIMIT_ONCE_LIFETIME = 'once_lifetime';
             Tag.FIRE_LIMIT_UNLIMITED = 'unlimited';
+            Tag.EVENT_ONLY_BLOCK_TRIGGERS = ['AllElementsClick', 'AllLinksClick', 'AllDownloadsClick', 'FormSubmit'];
 
             function Container(container, templates) {
                 var self = this;

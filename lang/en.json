@@ -138,7 +138,7 @@
         "BingUETTagName": "Bing Ads UET Tag",
         "BingUETTagDescription": "Adds the Bing Ads Universal Event Tracking Tag to your website so you can apply conversion tracking to your Bing ad campaigns.",
         "BingUETTagHelp": "The tag tracks what your customers are doing after they click on your Bing ad.",
-        "BlockTriggerHelp": "This tag will not be executed as soon as any of these triggers has been triggered. This way you can for example make sure to not execute this tag on certain pages, or when a user has reached a certain scroll position.",
+        "BlockTriggerDurationHelp": "This tag will not be executed when any of these triggers has been triggered. Click and form submit triggers only block the tag for that one click or form submit, and cancel a delayed execution that is still pending. All other triggers, for example when a certain page was viewed or a certain scroll position was reached, block the tag until the page is reloaded.",
         "BlockTriggerTitle": "Don't execute this tag when any of these triggers have been triggered.",
         "BrowserLanguageVariableDescription": "Gets the preferred language of the user which is usually the language of the browser UI. For example \"en\" or \"en-US\".",
         "BrowserLanguageVariableName": "Browser Language",

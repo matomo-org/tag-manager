@@ -565,7 +565,7 @@ class TagManager extends \Piwik\Plugin
         $result[] = 'TagManager_FireTriggerTitle';
         $result[] = 'TagManager_FireTriggerHelp';
         $result[] = 'TagManager_BlockTriggerTitle';
-        $result[] = 'TagManager_BlockTriggerHelp';
+        $result[] = 'TagManager_BlockTriggerDurationHelp';
         $result[] = 'TagManager_ShowAdvancedSettings';
         $result[] = 'TagManager_HideAdvancedSettings';
         $result[] = 'TagManager_Unlimited';

@@ -45,7 +45,7 @@ Last but not least Matomo Tag Manager keeps track of all changes that you make a
 * Easily define your own tags, triggers, or variables
 * Schedule tags to run only during a certain time range
 * Limit how often a tag should run
-* Assign block triggers to avoid a tag from being executed as soon as this trigger was fired
+* Assign block triggers to prevent a tag from being executed, for the current click or form submit or until the page is reloaded
 * Optionally delay the execution of a tag
 * Assign conditions to a trigger to restrict when a specific trigger should be fired
 * Define a default value for variables

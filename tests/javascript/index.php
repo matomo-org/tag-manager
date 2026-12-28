@@ -1241,6 +1241,83 @@
             }, 1000);
         });
 
+        test("Matomo TagManager Template Tag block duration", function() {
+            expect(21);
+
+            function buildScenario(blockTypes, fireDelay) {
+                var scenario = {numFired: 0, block: []};
+                var tag = buildTag({
+                    Tag: function () { this.fire = function () { scenario.numFired++; }; },
+                    fireTriggerIds: [1],
+                    blockTriggerIds: [2, 3],
+                    fireDelay: fireDelay
+                });
+                function addTrigger(id, type) {
+                    var triggerEvent;
+                    var trigger = buildTrigger({id: id, type: type, Trigger: function () {
+                        this.setUp = function (callback) { triggerEvent = callback; };
+                    }});
+                    trigger.addReferencedTag(tag);
+                    trigger.setUp();
+                    return function () { triggerEvent({event: 'foo'}); };
+                }
+                for (var i = 0; i < blockTypes.length; i++) {
+                    scenario.block.push(addTrigger(i + 2, blockTypes[i]));
+                }
+                scenario.fire = addTrigger(1, 'AllElementsClick');
+                return scenario;
+            }
+
+            var eventOnly = ['AllElementsClick', 'AllLinksClick', 'AllDownloadsClick', 'FormSubmit'];
+            var untilReload = ['HistoryChange', 'PageView', 'ScrollReach', 'CustomEvent'];
+            var scenarios = {};
+            var types = eventOnly.concat(untilReload);
+            for (var i = 0; i < types.length; i++) {
+                scenarios[types[i]] = buildScenario([types[i]]);
+                scenarios[types[i]].block[0]();
+                scenarios[types[i]].fire();
+                strictEqual(0, scenarios[types[i]].numFired, types[i] + ', blocks the current event');
+            }
+
+            var mixed = buildScenario(['PageView', 'AllElementsClick']);
+            mixed.block[0]();
+            mixed.block[1]();
+
+            var mixedReverse = buildScenario(['PageView', 'AllElementsClick']);
+            mixedReverse.block[1]();
+            mixedReverse.block[0]();
+
+            var delayed = buildScenario(['AllElementsClick'], 50);
+            delayed.block[0]();
+            delayed.fire();
+
+            var blockedDuringDelay = buildScenario(['AllElementsClick'], 50);
+            blockedDuringDelay.fire();
+            blockedDuringDelay.block[0]();
+
+            stop();
+            setTimeout(function () {
+                for (var i = 0; i < types.length; i++) {
+                    scenarios[types[i]].fire();
+                    var isEventOnly = i < eventOnly.length;
+                    strictEqual(isEventOnly ? 1 : 0, scenarios[types[i]].numFired, types[i] + (isEventOnly ? ', does not block a later event' : ', still blocks a later event'));
+                }
+
+                mixed.fire();
+                strictEqual(0, mixed.numFired, 'a click block does not end a block that lasts until the page is reloaded');
+                mixedReverse.fire();
+                strictEqual(0, mixedReverse.numFired, 'the end of a click block does not end a later block that lasts until the page is reloaded');
+                strictEqual(0, delayed.numFired, 'a delayed fire is blocked by the event that triggered it');
+                strictEqual(0, blockedDuringDelay.numFired, 'a delayed fire is cancelled by a block during the delay');
+
+                delayed.fire();
+                setTimeout(function () {
+                    strictEqual(1, delayed.numFired, 'a delayed tag fires again for a later event');
+                    start();
+                }, 300);
+            }, 300);
+        });
+
         test("Matomo TagManager storage", function() {
             expect(16);
 
