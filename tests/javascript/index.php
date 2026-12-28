@@ -1242,9 +1242,9 @@
         });
 
         test("Matomo TagManager Template Tag block duration", function() {
-            expect(21);
+            expect(29);
 
-            function buildScenario(blockTypes, fireDelay) {
+            function buildScenario(blockTypes, fireDelay, historyConditions) {
                 var scenario = {numFired: 0, block: []};
                 var tag = buildTag({
                     Tag: function () { this.fire = function () { scenario.numFired++; }; },
@@ -1254,7 +1254,7 @@
                 });
                 function addTrigger(id, type) {
                     var triggerEvent;
-                    var trigger = buildTrigger({id: id, type: type, Trigger: function () {
+                    var trigger = buildTrigger({id: id, type: type, conditions: type === 'HistoryChange' ? historyConditions : [], Trigger: function () {
                         this.setUp = function (callback) { triggerEvent = callback; };
                     }});
                     trigger.addReferencedTag(tag);
@@ -1269,7 +1269,7 @@
             }
 
             var eventOnly = ['AllElementsClick', 'AllLinksClick', 'AllDownloadsClick', 'FormSubmit'];
-            var untilReload = ['HistoryChange', 'PageView', 'ScrollReach', 'CustomEvent'];
+            var untilReload = ['Timer', 'PageView', 'ScrollReach', 'CustomEvent'];
             var scenarios = {};
             var types = eventOnly.concat(untilReload);
             for (var i = 0; i < types.length; i++) {
@@ -1278,6 +1278,45 @@
                 scenarios[types[i]].fire();
                 strictEqual(0, scenarios[types[i]].numFired, types[i] + ', blocks the current event');
             }
+
+            function buildHistoryScenario(otherBlockTypes) {
+                var conditions = [{actual: '/', comparison: 'equals', expected: '/checkout'}];
+                var scenario = buildScenario(['HistoryChange'].concat(otherBlockTypes), 0, conditions);
+                scenario.navigate = function (path) {
+                    conditions[0].actual = path;
+                    scenario.block[0]();
+                };
+                return scenario;
+            }
+
+            var history = buildHistoryScenario([]);
+            history.navigate('/home');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, does not block when its conditions are not met');
+            history.navigate('/checkout');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, blocks when its conditions are met');
+            history.navigate('/checkout');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, still blocks when the next history change meets the conditions again');
+            history.navigate('/thanks');
+            history.fire();
+            strictEqual(2, history.numFired, 'HistoryChange, block ends with the next history change');
+            history.navigate('/checkout');
+
+            var historyAndPageView = buildHistoryScenario(['PageView']);
+            historyAndPageView.navigate('/checkout');
+            historyAndPageView.block[1]();
+            historyAndPageView.navigate('/thanks');
+            historyAndPageView.fire();
+            strictEqual(0, historyAndPageView.numFired, 'a history change does not end a block that lasts until the page is reloaded');
+
+            var historyAndClick = buildHistoryScenario(['AllElementsClick']);
+            historyAndClick.navigate('/checkout');
+            historyAndClick.block[1]();
+            historyAndClick.navigate('/thanks');
+            historyAndClick.fire();
+            strictEqual(0, historyAndClick.numFired, 'a history change does not end the block of the current click');
 
             var mixed = buildScenario(['PageView', 'AllElementsClick']);
             mixed.block[0]();
@@ -1302,6 +1341,11 @@
                     var isEventOnly = i < eventOnly.length;
                     strictEqual(isEventOnly ? 1 : 0, scenarios[types[i]].numFired, types[i] + (isEventOnly ? ', does not block a later event' : ', still blocks a later event'));
                 }
+
+                history.fire();
+                strictEqual(2, history.numFired, 'HistoryChange, still blocks a later event before the next history change');
+                historyAndClick.fire();
+                strictEqual(1, historyAndClick.numFired, 'both the history change block and the click block have ended');
 
                 mixed.fire();
                 strictEqual(0, mixed.numFired, 'a click block does not end a block that lasts until the page is reloaded');

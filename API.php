@@ -509,8 +509,9 @@ class API extends \Piwik\Plugin\API
      * @param array<string, mixed> $parameters Parameter values keyed by template parameter name.
      * @param int[] $fireTriggerIds Trigger IDs that cause the tag to fire. At least one trigger must be provided.
      * @param int[] $blockTriggerIds Trigger IDs that prevent the tag from firing when they match. Click and form
-     *                               submit triggers block the current event and any pending delayed execution, all others
-     *                               block until the page is reloaded.
+     *                               submit triggers block the current event and any pending delayed execution, history
+     *                               change triggers block until the next history change, all others until the page is
+     *                               reloaded.
      * @param string $fireLimit Fire limit ID to apply to the tag. Use
      *                          {@link TagManager.getAvailableTagFireLimits} to list supported values.
      * @param int $fireDelay Delay in milliseconds before the tag executes after a fire trigger matches.
@@ -579,8 +580,9 @@ class API extends \Piwik\Plugin\API
      * @param array<string, mixed> $parameters Parameter values keyed by template parameter name.
      * @param int[] $fireTriggerIds Trigger IDs that cause the tag to fire. At least one trigger must be provided.
      * @param int[] $blockTriggerIds Trigger IDs that prevent the tag from firing when they match. Click and form
-     *                               submit triggers block the current event and any pending delayed execution, all others
-     *                               block until the page is reloaded.
+     *                               submit triggers block the current event and any pending delayed execution, history
+     *                               change triggers block until the next history change, all others until the page is
+     *                               reloaded.
      * @param string $fireLimit Fire limit ID to apply to the tag. Use
      *                          {@link TagManager.getAvailableTagFireLimits} to list supported values.
      * @param int $fireDelay Delay in milliseconds before the tag executes after a fire trigger matches.

@@ -1327,6 +1327,12 @@
                             };
 
                             var i, j;
+                            if (self.type === 'HistoryChange') {
+                                for (i = 0; i < self.referencedTags.length; i++) {
+                                    self.referencedTags[i].endHistoryBlock(self);
+                                }
+                            }
+
                             if (self.meetsConditions()) {
                                 Debug.log('The condition is met for trigger ' + self.name, self);
 
@@ -1420,7 +1426,9 @@
                 this.endDate = tag.endDate ? tag.endDate : null;
                 this.numExecuted = 0;
                 this.blocked = false;
+                this.blockedForEvent = false;
                 this.blockedUntilReload = false;
+                this.historyBlockTriggerIds = [];
                 this.numBlocks = 0;
                 this.parameters = tag.parameters || {};
                 this.isTagFireLimitAllowedInPreviewMode = container.isTagFireLimitAllowedInPreviewMode || false;
@@ -1511,19 +1519,34 @@
                 };
 
                 this.block = function (trigger) {
-                    this.blocked = true;
                     this.numBlocks++;
 
-                    if (!trigger || utils.indexOfArray(Tag.EVENT_ONLY_BLOCK_TRIGGERS, trigger.type) === -1) {
+                    if (trigger && trigger.type === 'HistoryChange') {
+                        this.historyBlockTriggerIds.push(trigger.getId());
+                    } else if (trigger && utils.indexOfArray(Tag.EVENT_ONLY_BLOCK_TRIGGERS, trigger.type) !== -1) {
+                        this.blockedForEvent = true;
+                        // needs to be a task, as microtasks would run before the listeners of the fire triggers
+                        setTimeout(function () {
+                            self.blockedForEvent = false;
+                            self._updateBlocked();
+                        }, 0);
+                    } else {
                         this.blockedUntilReload = true;
                     }
 
-                    if (!this.blockedUntilReload) {
-                        // needs to be a task, as microtasks would run before the listeners of the fire triggers
-                        setTimeout(function () {
-                            self.blocked = self.blockedUntilReload;
-                        }, 0);
+                    this._updateBlocked();
+                };
+
+                this.endHistoryBlock = function (trigger) {
+                    var index = utils.indexOfArray(this.historyBlockTriggerIds, trigger.getId());
+                    if (index !== -1) {
+                        this.historyBlockTriggerIds.splice(index, 1);
+                        this._updateBlocked();
                     }
+                };
+
+                this._updateBlocked = function () {
+                    this.blocked = this.blockedForEvent || this.blockedUntilReload || this.historyBlockTriggerIds.length > 0;
                 };
 
                 this.hasFireTrigger = function (trigger) {
