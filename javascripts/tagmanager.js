@@ -1692,19 +1692,28 @@
                         // basically. By sorting them to add triggers that block tags first, these triggers would be executed
                         // first and then the scenario is that basically the 2nd trigger would be executed first and correctly block
                         // the tag. Then the first trigger will be triggered and it won't fire the tag because it was blocked.
-                        container.triggers.sort(function (a, b) {
-                            var isABlockTrigger = false, isBBlockTrigger = false, tag, z;
-                            for (z= 0; z < container.tags.length; z++) {
+                        // Triggers that only block go before triggers that also fire another tag, so that such a trigger
+                        // does not fire a tag before the trigger that blocks this tag was executed.
+                        var getSortGroup = function (idTrigger) {
+                            var isBlockTrigger = false, isFireTrigger = false, tag, z;
+                            for (z = 0; z < container.tags.length; z++) {
                                 tag = container.tags[z];
-                                if (tag && tag.blockTriggerIds && utils.isArray(tag.blockTriggerIds)) {
-                                    isABlockTrigger = isABlockTrigger || utils.indexOfArray(tag.blockTriggerIds, a.id) !== -1;
-                                    isBBlockTrigger = isBBlockTrigger || utils.indexOfArray(tag.blockTriggerIds, b.id) !== -1;
+                                if (tag && utils.isArray(tag.blockTriggerIds)) {
+                                    isBlockTrigger = isBlockTrigger || utils.indexOfArray(tag.blockTriggerIds, idTrigger) !== -1;
+                                }
+                                if (tag && utils.isArray(tag.fireTriggerIds)) {
+                                    isFireTrigger = isFireTrigger || utils.indexOfArray(tag.fireTriggerIds, idTrigger) !== -1;
                                 }
                             }
-                            if (isABlockTrigger && !isBBlockTrigger) {
-                                return -1;
-                            } else if (isBBlockTrigger && !isABlockTrigger) {
-                                return 1;
+                            if (!isBlockTrigger) {
+                                return 3;
+                            }
+                            return isFireTrigger ? 2 : 1;
+                        };
+                        container.triggers.sort(function (a, b) {
+                            var groupA = getSortGroup(a.id), groupB = getSortGroup(b.id);
+                            if (groupA !== groupB) {
+                                return groupA - groupB;
                             }
 
                             if (a.id < b.id) {

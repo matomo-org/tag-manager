@@ -1592,7 +1592,7 @@
         });
 
         test("Matomo TagManager Container", function() {
-            expect(36);
+            expect(39);
             var TagManager = window.MatomoTagManager;
             var dataLayer = TagManager.dataLayer;
             dataLayer.reset();
@@ -1696,6 +1696,40 @@
             strictEqual(81, container.triggers[1].id, 'second sorted trigger (block trigger first then by lowest id)')
             strictEqual(51, container.triggers[2].id, 'third sorted trigger (now a fire triggers sorted by lowest id)')
             strictEqual(61, container.triggers[3].id, 'fourth sorted trigger')
+
+            // a trigger that fires a tag and blocks another tag should run after the trigger that blocks the first tag
+
+            function buildEventContainer(type) {
+                var result = {numFired: 0};
+                var listeners = [];
+                var conditions = [{actual: '', comparison: 'equals', expected: 'excluded'}];
+                var EventTrigger = function () { this.setUp = function (triggerEvent) { listeners.push(triggerEvent); }; };
+                var CountTag = function () { this.fire = function () { result.numFired++; }; };
+
+                buildContainer({
+                    id: 'jRL41Bx',
+                    triggers: [{Trigger: EventTrigger, id: 5, type: type}, {Trigger: EventTrigger, id: 8, type: type, conditions: conditions}],
+                    tags: [{Tag: CountTag, fireTriggerIds: [5], blockTriggerIds: [8]}, {Tag: TagTemplate, fireTriggerIds: [], blockTriggerIds: [5]}]
+                }, {}).run();
+
+                result.dispatch = function (value) {
+                    conditions[0].actual = value;
+                    for (var i = 0; i < listeners.length; i++) {
+                        listeners[i]({event: 'foo'});
+                    }
+                };
+                return result;
+            }
+
+            var clicks = buildEventContainer('AllElementsClick');
+            clicks.dispatch('excluded');
+            strictEqual(0, clicks.numFired, 'an excluded click does not fire the tag');
+
+            var history = buildEventContainer('HistoryChange');
+            history.dispatch('excluded');
+            strictEqual(0, history.numFired, 'an excluded history change does not fire the tag');
+            history.dispatch('allowed');
+            strictEqual(1, history.numFired, 'the history change that ends the block fires the tag');
         });
 
         test("Matomo TagManager _mtm", function() {
