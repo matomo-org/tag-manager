@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "t.ex. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET Tagg",
+        "BlockTriggerDurationHelp": "Den här taggen kommer inte att köras när någon av dessa utlösare har utlösts. Utlösare för klick och formulärinskickningar blockerar endast taggen för det specifika klicket eller den specifika formulärinskickningen, och avbryter dessutom en eventuell fördröjd körning som väntar på att utföras. En utlösare för historikändring blockerar taggen fram till nästa historikändring. Alla andra utlösare – till exempel när en viss sida har visats eller en viss scrollposition har nåtts – blockerar taggen fram till dess att sidan laddas om.",
         "BlockTriggerTitle": "Kör inte den här taggen när någon av dessa triggers har utlösts.",
         "BrowserLanguageVariableDescription": "Hämtar användarens föredragna språk som vanligtvis är språket i webbläsargränssnittet. Till exempel \"en\" eller \"en-US\".",
         "BrowserLanguageVariableName": "Webbläsarspråk",
