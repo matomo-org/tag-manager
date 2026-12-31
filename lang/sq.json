@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "p.sh., 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Etiketë Bing Ads UET",
-        "BlockTriggerHelp": "Kjo etiketë s’do të hyjë në lojë po aq shpejt sa vihet në punë cilido prej këtyre shkaktuesve. Në këtë mënyrë, mundeni, për shembull, të siguroni që të mos hyjë në lojë kjo etiketë në disa faqe, ose kur përdoruesi ka mbërritur në një pozicion të dhënë rrëshqitjeje në faqe.",
         "BlockTriggerTitle": "Mos e fut në lojë këtë etiketë, kur vihet në punë cilido prej këtyre shkaktuesve.",
         "BrowserLanguageVariableDescription": "Jep gjuhën e parapëlqyer të përdoruesit, që zakonisht është gjuha e ndërfaqes së shfletuesit. Për shembull “sq” ose “fr”.",
         "BrowserLanguageVariableName": "Gjuhë Shfletuesi",

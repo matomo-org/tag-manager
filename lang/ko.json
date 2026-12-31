@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "예: 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET 태그",
-        "BlockTriggerHelp": "이 트리거 중 하나라도 발동하면 이 태그는 실행되지 않습니다. 예를 들어 특정 페이지에서 또는 사용자가 특정 스크롤 위치에 도달했을 때 이 태그가 실행되지 않도록 할 수 있습니다.",
         "BlockTriggerTitle": "이 트리거 중 하나라도 발동하면 이 태그를 실행하지 않습니다.",
         "BrowserLanguageVariableDescription": "사용자가 선호하는 언어를 가져옵니다. 일반적으로 브라우저 UI의 언어입니다. 예: \"en\" 또는 \"en-US\".",
         "BrowserLanguageVariableName": "브라우저 언어",

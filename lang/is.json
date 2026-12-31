@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "t.d. 1234567890",
         "BingUETTagIdTitle": "Auðkenni",
         "BingUETTagName": "Bing Ads UET merki",
-        "BlockTriggerHelp": "Þetta merki verður ekki keyrt þegar einhver af þessum kveikjum hefur virkjast. Þannig geturðu til dæmis tryggt að þetta merki sé ekki keyrt á tilteknum síðum eða þegar notandi hefur náð tiltekinni skrunstöðu.",
         "BlockTriggerTitle": "Ekki keyra þetta merki þegar einhver af þessum kveikjum hefur virkjast.",
         "BrowserLanguageVariableDescription": "Sækir kjörtungumál notandans sem er yfirleitt tungumál viðmóts vafrans. Til dæmis \"en\" eða \"en-US\".",
         "BrowserLanguageVariableName": "Tungumál vafra",

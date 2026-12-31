@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "de ex. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET Tag",
-        "BlockTriggerHelp": "Această etichetă nu va mai fi executată de îndată ce oricare dintre aceste declanșatoare a fost declanșat. Astfel vă puteți asigura, de exemplu, că eticheta nu este executată pe anumite pagini sau atunci când un utilizator a ajuns la o anumită poziție de derulare.",
         "BlockTriggerTitle": "Nu se execută această etichetă atunci când oricare dintre aceste declanșatoare a fost declanșat.",
         "BrowserLanguageVariableDescription": "Obține limba preferată a utilizatorului, care este de obicei limba interfeței browserului. De exemplu \"en\" sau \"en-US\".",
         "BrowserLanguageVariableName": "Limba browserului",

@@ -17,7 +17,6 @@
         "BingUETTagDescription": "Agrega la etiqueta Bing Ads Universal Event Tracking a tu sitio web, así podés aplicar rastreo de conversión a tus campañas publicitarias de Bing.",
         "BingUETTagHelp": "La etiqueta rastrea qué hacen tus clientes después que hacen clic en tu publicidad de Bing.",
         "BingUETTagName": "Etiqueta Bings Ads UET",
-        "BlockTriggerHelp": "Esta etiqueta no será ejecutada tan pronto como alguno de esos accionadores se accionen. De esta forma, por ejemplo, podés asegurarte que no se ejecute esta etiqueta en ciertas páginas, o cuando el usuario haya alcando alguna posición específica de desplazamiento.",
         "BlockTriggerTitle": "No ejecutar esta etiqueta cuando alguno de estos accionadores hayan sido accionados.",
         "BrowserLanguageVariableDescription": "Obtiene el idioma preferido del usuario, el cual es normalmente el idioma de la interface del navegador web. Por ejemplo: \"es\" o \"es-AR\".",
         "BrowserLanguageVariableName": "Idioma del navegador web",

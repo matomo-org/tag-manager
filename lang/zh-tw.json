@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "例如 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET 標籤",
-        "BlockTriggerHelp": "只要其中任一個觸發器被觸發，這個標籤就不會執行。舉例來說，你可以用它確保某些網頁上、或使用者捲動到特定位置時不執行這個標籤。",
         "BlockTriggerTitle": "當下列任一觸發器被觸發時，不要執行這個標籤。",
         "BrowserLanguageVariableDescription": "取得使用者偏好的語言，通常就是瀏覽器介面的語言，例如「en」或「en-US」。",
         "BrowserLanguageVariableName": "瀏覽器語言",

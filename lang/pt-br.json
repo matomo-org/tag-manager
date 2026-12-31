@@ -23,7 +23,6 @@
         "BingUETTagIdDescription": "Você pode encontrar o Bing Ad ID ao criar um novo código de rastreamento no Bing Ad Campaign Manager.",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag UET do Bing Ads",
-        "BlockTriggerHelp": "Esta tag não será executada assim que qualquer destes gatilhos for acionado. Dessa forma você pode, por exemplo, ter certeza de não executar esta tag em certas páginas, ou quando um usuário atingir uma certa posição de rolagem.",
         "BlockTriggerTitle": "Não executar esta tag quando um destes gatilhos tiver sido acionado.",
         "BrowserLanguageVariableDescription": "Obtém o idioma preferido do usuário, que é normalmente o idioma da interface do navegador. Por exemplo, \"pt\" ou \"pt-BR\".",
         "BrowserLanguageVariableName": "Idioma do navegador",

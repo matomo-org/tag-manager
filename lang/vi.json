@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "Ví dụ: 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Thẻ UET Bing Ads",
-        "BlockTriggerHelp": "Thẻ này sẽ không được thực thi khi bất kỳ trình kích hoạt nào trong số này được kích hoạt. Nhờ đó, chẳng hạn bạn có thể đảm bảo thẻ không được thực thi trên một số trang hoặc khi người dùng đã đến một vị trí cuộn nhất định.",
         "BlockTriggerTitle": "Không thực thi thẻ này khi bất kỳ trình kích hoạt nào trong số này được kích hoạt.",
         "BrowserLanguageVariableDescription": "Lấy ngôn ngữ ưu tiên của người dùng, thường là ngôn ngữ giao diện trình duyệt. Ví dụ \"en\" hoặc \"en-US\".",
         "BrowserLanguageVariableName": "Ngôn ngữ trình duyệt",

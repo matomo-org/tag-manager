@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "örneğin 1234567890",
         "BingUETTagIdTitle": "Kimlik",
         "BingUETTagName": "Bing Ads UET etiketi",
-        "BlockTriggerHelp": "Bu etiket bu tetikleyicilerden herhangi biri tetiklenmeden yürütülmez. Böylece bu etiketin belirli sayfalar için ya da bir kullanıcının erişeceği belirli bir kaydırma konumu için yürütülmemesi sağlanabilir.",
         "BlockTriggerTitle": "Bu tetikleyicilerden herhangi biri tetiklendiğinde bu etiket yürütülmesin.",
         "BrowserLanguageVariableDescription": "Genellikle tarayıcı arayüzünün dili olarak alınan yeğlenen kullanıcı dilini belirler. Örnek: \"en\" ya da \"en-US\".",
         "BrowserLanguageVariableName": "Tarayıcı dili",

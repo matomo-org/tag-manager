@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "e.g. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Fógraí Bing Clib UET",
-        "BlockTriggerHelp": "Ní dhéanfar an chlib seo a fhorghníomhú chomh luath agus a bheidh aon cheann de na truicearaitheoirí seo spreagtha. Ar an mbealach seo is féidir leat a chinntiú, mar shampla, nach ndéanfaidh tú an chlib seo a fhorghníomhú ar leathanaigh áirithe, nó nuair a bhíonn suíomh scrollaithe áirithe sroichte ag úsáideoir.",
         "BlockTriggerTitle": "Ná rith an chlib seo nuair a bheidh aon cheann de na truicearaitheoirí seo spreagtha.",
         "BrowserLanguageVariableDescription": "Faigheann sé rogha teanga an úsáideora arb í teanga Chomhéadain an Bhrabhsálaí í de ghnáth. Mar shampla \"en\" nó \"en-US\".",
         "BrowserLanguageVariableName": "Teanga Brabhsálaí",

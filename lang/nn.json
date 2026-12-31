@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "t.d. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET-tagg",
-        "BlockTriggerHelp": "Denne taggen blir ikkje køyrd så snart nokon av desse utløysarane er utløyste. Slik kan du til dømes sørgje for at taggen ikkje blir køyrd på visse sider, eller når ein brukar har rulla til ein viss posisjon.",
         "BlockTriggerTitle": "Ikkje køyr denne taggen når nokon av desse utløysarane er utløyste.",
         "BrowserLanguageVariableDescription": "Hentar det føretrekte språket til brukaren, som vanlegvis er språket i nettlesargrensesnittet. Til dømes «en» eller «en-US».",
         "BrowserLanguageVariableName": "Nettlesarspråk",

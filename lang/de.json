@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "z.B. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bings Ads-UET-Tag",
-        "BlockTriggerHelp": "Dieser Tag wird nicht ausgeführt, falls einer dieser Trigger ausgelöst wurde. So können Sie zum Beispiel sicherstellen, dass der Tag nicht auf verschiedenen Seiten ausgelöst wird oder wenn ein Benutzer eine bestimmte Scrollposition erreicht hat.",
         "BlockTriggerTitle": "Führe diesen Tag nicht aus, wenn einer dieser Trigger ausgelöst wurde.",
         "BrowserLanguageVariableDescription": "Liefert die bevorzugte Sprache für den Benutzer, normalerweise die Sprache der Browser-Oberfläche. Zum Beispiel „en“ oder „en-US“.",
         "BrowserLanguageVariableName": "Browsersprache",

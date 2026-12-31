@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "napr. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Značka UET pre Bing Ads",
-        "BlockTriggerHelp": "Táto značka sa nespustí, ak sa aktivuje ktorýkoľvek z týchto spúšťačov. Môžete tak napríklad zabezpečiť, aby sa značka nespustila na určitých stránkach alebo po dosiahnutí určitej pozície posunutia stránky.",
         "BlockTriggerTitle": "Nespúšťať túto značku, ak sa aktivuje ktorýkoľvek z týchto spúšťačov.",
         "BrowserLanguageVariableDescription": "Získa preferovaný jazyk používateľa, ktorým je zvyčajne jazyk rozhrania prehliadača. Napríklad \"en\" alebo \"en-US\".",
         "BrowserLanguageVariableName": "Jazyk prehliadača",
