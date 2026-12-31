@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "مثل 1234567890",
         "BingUETTagIdTitle": "المعرّف",
         "BingUETTagName": "علامة Bing Ads UET",
-        "BlockTriggerHelp": "لن تُنفّذ هذه العلامة بمجرد تفعيل أي من هذه المشغّلات. بهذه الطريقة، يمكنك مثلًا ضمان عدم تنفيذها في صفحات معينة، أو عندما يصل المستخدم إلى موضع تمرير معين.",
         "BlockTriggerTitle": "عدم تنفيذ هذه العلامة عند تفعيل أي من هذه المشغّلات.",
         "BrowserLanguageVariableDescription": "يجلب اللغة المفضلة للمستخدم، وهي عادةً لغة واجهة المتصفح. مثل \"en\" أو \"en-US\".",
         "BrowserLanguageVariableName": "لغة المتصفح",

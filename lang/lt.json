@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "pvz., 1234567890",
         "BingUETTagIdTitle": "ID:",
         "BingUETTagName": "Bing Ads UET žymelė",
-        "BlockTriggerHelp": "Ši žymelė nebus vykdoma, kai tik suaktyvės bent vienas iš šių aktyviklių. Taip galite, pavyzdžiui, užtikrinti, kad ji nebūtų vykdoma tam tikruose puslapiuose arba kai naudotojas pasiekia tam tikrą slinkimo padėtį.",
         "BlockTriggerTitle": "Nevykdyti šios žymelės, kai suaktyvinamas bent vienas iš šių aktyviklių.",
         "BrowserLanguageVariableDescription": "Gauna pageidaujamą naudotojo kalbą, kuri paprastai yra naršyklės sąsajos kalba. Pavyzdžiui, \"en\" arba \"en-US\".",
         "BrowserLanguageVariableName": "Naršyklės kalba",

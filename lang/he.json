@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "למשל 1234567890",
         "BingUETTagIdTitle": "מזהה",
         "BingUETTagName": "תג Bing Ads UET",
-        "BlockTriggerHelp": "תג זה לא יבוצע ברגע שאחד מהטריגרים האלה יופעל. כך אפשר, למשל, להבטיח שהתג לא יבוצע בעמודים מסוימים או כשמשתמש מגיע למיקום גלילה מסוים.",
         "BlockTriggerTitle": "אין לבצע תג זה כאשר אחד מהטריגרים האלה מופעל.",
         "BrowserLanguageVariableDescription": "אחזור השפה המועדפת של המשתמש, שהיא בדרך כלל שפת ממשק הדפדפן. למשל \"en\" או \"en-US\".",
         "BrowserLanguageVariableName": "שפת הדפדפן",

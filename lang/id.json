@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "mis. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag UET Bing Ads",
-        "BlockTriggerHelp": "Tag ini tidak akan dieksekusi segera setelah salah satu pemicu ini dipicu. Dengan cara ini, misalnya, Anda dapat memastikan untuk tidak mengeksekusi tag ini pada halaman tertentu atau ketika pengguna telah mencapai posisi gulir tertentu.",
         "BlockTriggerTitle": "Jangan jalankan tag ini saat salah satu pemicu ini telah dipicu.",
         "BrowserLanguageVariableDescription": "Mendapatkan bahasa pilihan pengguna yang biasanya merupakan bahasa UI peramban. Misalnya \"en\" atau \"en-US\".",
         "BrowserLanguageVariableName": "Bahasa Peramban",

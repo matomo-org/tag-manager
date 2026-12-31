@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "t.ex. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET Tagg",
-        "BlockTriggerHelp": "Den här taggen kommer inte att köras så snart som någon av dessa triggers har utlösts. På så vis kan du till exempel se till att inte köra den här taggen på vissa sidor eller när en användare har skrollat till en viss position.",
         "BlockTriggerTitle": "Kör inte den här taggen när någon av dessa triggers har utlösts.",
         "BrowserLanguageVariableDescription": "Hämtar användarens föredragna språk som vanligtvis är språket i webbläsargränssnittet. Till exempel \"en\" eller \"en-US\".",
         "BrowserLanguageVariableName": "Webbläsarspråk",

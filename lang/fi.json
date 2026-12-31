@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "esim. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET-tägi",
-        "BlockTriggerHelp": "Tagiä ei suoriteta, jos joku näistä liipaisimista liipaistaan. Näin voit varmistaa, että tagiä ei esimerkiksi suoriteta tietyillä sivuilla tai kun käyttäjä on vierittänyt sivua tiettyyn pisteeseen asti.",
         "BlockTriggerTitle": "Älä suoritä tätä tagiä, kun mikä tahansa näistä ehdoista täyttyy.",
         "BrowserLanguageVariableDescription": "Palauttaa käyttäjän suosiman kielen, joka on yleensä selaimen käyttöliittymän kieli. Kieli voi olla esimerkiksi \"en\" tai \"en-US\".",
         "BrowserLanguageVariableName": "Selaimen kieli",

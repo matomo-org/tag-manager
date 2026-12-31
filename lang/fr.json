@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "Par exemple : 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Balise Publicité UET Bing",
-        "BlockTriggerHelp": "Cette balise ne sera plus exécutée dès que l'un de ces déclencheurs aura été déclenché. De cette manière, vous pouvez par exemple vous assurer de ne pas exécuter cette balise sur certaines pages, ou lorsqu'un utilisateur a atteint une certaine position de défilement.",
         "BlockTriggerTitle": "La balise ne se déclenchera pas si l'un des déclencheurs ci-dessous s'est déclenché auparavant.",
         "BrowserLanguageVariableDescription": "Récupère la langue préférée de l'utilisateur qui est généralement celle définie pour son navigateur. Par exemple \"en\" ou \"en-US\".",
         "BrowserLanguageVariableName": "Langue du navigateur",

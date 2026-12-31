@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "pl. 1234567890",
         "BingUETTagIdTitle": "Azonosító",
         "BingUETTagName": "Bing Ads UET-címke",
-        "BlockTriggerHelp": "Ez a címke nem lesz végrehajtva, ha ezen aktiválási szabályok bármelyike aktiválódott. Így például biztosíthatja, hogy a címke ne fusson le bizonyos oldalakon, vagy amikor a felhasználó elér egy adott görgetési pozíciót.",
         "BlockTriggerTitle": "Ne hajtsa végre ezt a címkét, ha ezen aktiválási szabályok bármelyike aktiválódott.",
         "BrowserLanguageVariableDescription": "Lekéri a felhasználó előnyben részesített nyelvét, amely általában a böngésző felületének nyelve. Például \"en\" vagy \"en-US\".",
         "BrowserLanguageVariableName": "Böngésző nyelve",

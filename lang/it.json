@@ -47,7 +47,6 @@
         "BingUETTagIdPlaceholder": "ad es. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag Ads UET di Bing",
-        "BlockTriggerHelp": "Questo tag non verrà eseguito non appena uno di questi trigger sarà stato attivato. In questo modo, ad esempio, è possibile assicurarsi di non eseguire questo tag su determinate pagine o quando un utente ha raggiunto una determinata posizione di scorrimento.",
         "BlockTriggerTitle": "Non eseguire questo tag quando uno di questi trigger è stato attivato.",
         "BrowserLanguageVariableDescription": "Ottiene la lingua preferita dell'utente che di solito è la lingua dell'interfaccia utente del browser. Ad esempio \"it\" o \"it-IT\".",
         "BrowserLanguageVariableName": "Lingua del Browser",
