@@ -95,7 +95,7 @@
             :unavailable-trigger-ids="unavailableTriggerIds"
             type="block"
             :title="translate('TagManager_BlockTriggerTitle')"
-            :help="translate('TagManager_BlockTriggerHelp')"
+            :help="translate('TagManager_BlockTriggerDurationHelp')"
             :model-value="blockTriggers"
             @update:model-value="blockTriggers = $event; setValueHasChanged();
               onBlockTriggerChange()"

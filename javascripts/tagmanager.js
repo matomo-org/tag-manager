@@ -1327,6 +1327,12 @@
                             };
 
                             var i, j;
+                            if (self.type === 'HistoryChange') {
+                                for (i = 0; i < self.referencedTags.length; i++) {
+                                    self.referencedTags[i].endHistoryBlock(self);
+                                }
+                            }
+
                             if (self.meetsConditions()) {
                                 Debug.log('The condition is met for trigger ' + self.name, self);
 
@@ -1336,7 +1342,7 @@
 
                                 for (j = 0; j < tags.length; j++) {
                                     if (tags[j].hasBlockTrigger(self)) {
-                                        tags[j].block();
+                                        tags[j].block(self);
                                         tags[j].addDebugValues(result.tags, 'Block');
                                     } else if (tags[j].hasFireTrigger(self)) {
                                         // todo we could further optimize this that when a trigger is no longer needed because
@@ -1420,6 +1426,10 @@
                 this.endDate = tag.endDate ? tag.endDate : null;
                 this.numExecuted = 0;
                 this.blocked = false;
+                this.blockedForEvent = false;
+                this.blockedUntilReload = false;
+                this.historyBlockTriggerIds = [];
+                this.numBlocks = 0;
                 this.parameters = tag.parameters || {};
                 this.isTagFireLimitAllowedInPreviewMode = container.isTagFireLimitAllowedInPreviewMode || false;
                 var self = this;
@@ -1495,17 +1505,48 @@
                 };
 
                 this.fire = function () {
-                    if (this.fireDelay) {
+                    if (this.fireDelay && !this.blocked) {
+                        var numBlocks = this.numBlocks;
                         setTimeout(function () {
-                            self._doFire();
+                            // a block during the delay cancels the fire, even when that block has already ended
+                            if (self.numBlocks === numBlocks) {
+                                self._doFire();
+                            }
                         }, this.fireDelay);
                     } else {
                         return this._doFire();
                     }
                 };
 
-                this.block = function () {
-                    this.blocked = true;
+                this.block = function (trigger) {
+                    this.numBlocks++;
+
+                    if (trigger && trigger.type === 'HistoryChange') {
+                        this.historyBlockTriggerIds.push(trigger.getId());
+                    } else if (trigger && utils.indexOfArray(Tag.EVENT_ONLY_BLOCK_TRIGGERS, trigger.type) !== -1) {
+                        this.blockedForEvent = true;
+                        // needs to be a task, as microtasks would run before the listeners of the fire triggers
+                        setTimeout(function () {
+                            self.blockedForEvent = false;
+                            self._updateBlocked();
+                        }, 0);
+                    } else {
+                        this.blockedUntilReload = true;
+                    }
+
+                    this._updateBlocked();
+                };
+
+                this.endHistoryBlock = function (trigger) {
+                    var index = utils.indexOfArray(this.historyBlockTriggerIds, trigger.getId());
+                    if (index !== -1) {
+                        this.historyBlockTriggerIds.splice(index, 1);
+                        this._updateBlocked();
+                    }
+                };
+
+                this._updateBlocked = function () {
+                    this.blocked = this.blockedForEvent || this.blockedUntilReload || this.historyBlockTriggerIds.length > 0;
                 };
 
                 this.hasFireTrigger = function (trigger) {
@@ -1560,6 +1601,7 @@
             Tag.FIRE_LIMIT_ONCE_24HOURS = 'once_24hours';
             Tag.FIRE_LIMIT_ONCE_LIFETIME = 'once_lifetime';
             Tag.FIRE_LIMIT_UNLIMITED = 'unlimited';
+            Tag.EVENT_ONLY_BLOCK_TRIGGERS = ['AllElementsClick', 'AllLinksClick', 'AllDownloadsClick', 'FormSubmit'];
 
             function Container(container, templates) {
                 var self = this;
@@ -1650,19 +1692,28 @@
                         // basically. By sorting them to add triggers that block tags first, these triggers would be executed
                         // first and then the scenario is that basically the 2nd trigger would be executed first and correctly block
                         // the tag. Then the first trigger will be triggered and it won't fire the tag because it was blocked.
-                        container.triggers.sort(function (a, b) {
-                            var isABlockTrigger = false, isBBlockTrigger = false, tag, z;
-                            for (z= 0; z < container.tags.length; z++) {
+                        // Triggers that only block go before triggers that also fire another tag, so that such a trigger
+                        // does not fire a tag before the trigger that blocks this tag was executed.
+                        var getSortGroup = function (idTrigger) {
+                            var isBlockTrigger = false, isFireTrigger = false, tag, z;
+                            for (z = 0; z < container.tags.length; z++) {
                                 tag = container.tags[z];
-                                if (tag && tag.blockTriggerIds && utils.isArray(tag.blockTriggerIds)) {
-                                    isABlockTrigger = isABlockTrigger || utils.indexOfArray(tag.blockTriggerIds, a.id) !== -1;
-                                    isBBlockTrigger = isBBlockTrigger || utils.indexOfArray(tag.blockTriggerIds, b.id) !== -1;
+                                if (tag && utils.isArray(tag.blockTriggerIds)) {
+                                    isBlockTrigger = isBlockTrigger || utils.indexOfArray(tag.blockTriggerIds, idTrigger) !== -1;
+                                }
+                                if (tag && utils.isArray(tag.fireTriggerIds)) {
+                                    isFireTrigger = isFireTrigger || utils.indexOfArray(tag.fireTriggerIds, idTrigger) !== -1;
                                 }
                             }
-                            if (isABlockTrigger && !isBBlockTrigger) {
-                                return -1;
-                            } else if (isBBlockTrigger && !isABlockTrigger) {
-                                return 1;
+                            if (!isBlockTrigger) {
+                                return 3;
+                            }
+                            return isFireTrigger ? 2 : 1;
+                        };
+                        container.triggers.sort(function (a, b) {
+                            var groupA = getSortGroup(a.id), groupB = getSortGroup(b.id);
+                            if (groupA !== groupB) {
+                                return groupA - groupB;
                             }
 
                             if (a.id < b.id) {

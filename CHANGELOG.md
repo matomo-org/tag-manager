@@ -18,6 +18,7 @@
 * The tags, triggers and variables listed when a trigger or variable cannot be deleted now link to their edit forms
 * Fixed the cannot-delete list stopping at 100 references and listing an item more than once, and the trigger or variable list emptying when a deletion is refused
 * The Versions list now shows who created and who published each version, the version details show who created it, and the container version API methods return the creator as `created_by` to users with write access. Deleting a user removes their login from the versions they created and the releases they published
+* A click or form submit block trigger now only blocks the tag for that click or form submit, and a History Change block trigger until the next history change, instead of until the page is reloaded. All other block triggers still block the tag until the page is reloaded. Published containers change automatically after the update, without publishing a new version. If you use a click or form submit to stop a tag for the rest of the page, for example an opt-out button, use a Custom Event block trigger instead and push that event to the data layer on the click or form submit. If a tag can fire before its block trigger runs, for example when it fires on a click and is blocked by a form submit, set a fire delay on the tag
 
 0.2.10 - 22/06/2026
 

@@ -1241,6 +1241,127 @@
             }, 1000);
         });
 
+        test("Matomo TagManager Template Tag block duration", function() {
+            expect(29);
+
+            function buildScenario(blockTypes, fireDelay, historyConditions) {
+                var scenario = {numFired: 0, block: []};
+                var tag = buildTag({
+                    Tag: function () { this.fire = function () { scenario.numFired++; }; },
+                    fireTriggerIds: [1],
+                    blockTriggerIds: [2, 3],
+                    fireDelay: fireDelay
+                });
+                function addTrigger(id, type) {
+                    var triggerEvent;
+                    var trigger = buildTrigger({id: id, type: type, conditions: type === 'HistoryChange' ? historyConditions : [], Trigger: function () {
+                        this.setUp = function (callback) { triggerEvent = callback; };
+                    }});
+                    trigger.addReferencedTag(tag);
+                    trigger.setUp();
+                    return function () { triggerEvent({event: 'foo'}); };
+                }
+                for (var i = 0; i < blockTypes.length; i++) {
+                    scenario.block.push(addTrigger(i + 2, blockTypes[i]));
+                }
+                scenario.fire = addTrigger(1, 'AllElementsClick');
+                return scenario;
+            }
+
+            var eventOnly = ['AllElementsClick', 'AllLinksClick', 'AllDownloadsClick', 'FormSubmit'];
+            var untilReload = ['Timer', 'PageView', 'ScrollReach', 'CustomEvent'];
+            var scenarios = {};
+            var types = eventOnly.concat(untilReload);
+            for (var i = 0; i < types.length; i++) {
+                scenarios[types[i]] = buildScenario([types[i]]);
+                scenarios[types[i]].block[0]();
+                scenarios[types[i]].fire();
+                strictEqual(0, scenarios[types[i]].numFired, types[i] + ', blocks the current event');
+            }
+
+            function buildHistoryScenario(otherBlockTypes) {
+                var conditions = [{actual: '/', comparison: 'equals', expected: '/checkout'}];
+                var scenario = buildScenario(['HistoryChange'].concat(otherBlockTypes), 0, conditions);
+                scenario.navigate = function (path) {
+                    conditions[0].actual = path;
+                    scenario.block[0]();
+                };
+                return scenario;
+            }
+
+            var history = buildHistoryScenario([]);
+            history.navigate('/home');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, does not block when its conditions are not met');
+            history.navigate('/checkout');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, blocks when its conditions are met');
+            history.navigate('/checkout');
+            history.fire();
+            strictEqual(1, history.numFired, 'HistoryChange, still blocks when the next history change meets the conditions again');
+            history.navigate('/thanks');
+            history.fire();
+            strictEqual(2, history.numFired, 'HistoryChange, block ends with the next history change');
+            history.navigate('/checkout');
+
+            var historyAndPageView = buildHistoryScenario(['PageView']);
+            historyAndPageView.navigate('/checkout');
+            historyAndPageView.block[1]();
+            historyAndPageView.navigate('/thanks');
+            historyAndPageView.fire();
+            strictEqual(0, historyAndPageView.numFired, 'a history change does not end a block that lasts until the page is reloaded');
+
+            var historyAndClick = buildHistoryScenario(['AllElementsClick']);
+            historyAndClick.navigate('/checkout');
+            historyAndClick.block[1]();
+            historyAndClick.navigate('/thanks');
+            historyAndClick.fire();
+            strictEqual(0, historyAndClick.numFired, 'a history change does not end the block of the current click');
+
+            var mixed = buildScenario(['PageView', 'AllElementsClick']);
+            mixed.block[0]();
+            mixed.block[1]();
+
+            var mixedReverse = buildScenario(['PageView', 'AllElementsClick']);
+            mixedReverse.block[1]();
+            mixedReverse.block[0]();
+
+            var delayed = buildScenario(['AllElementsClick'], 50);
+            delayed.block[0]();
+            delayed.fire();
+
+            var blockedDuringDelay = buildScenario(['AllElementsClick'], 50);
+            blockedDuringDelay.fire();
+            blockedDuringDelay.block[0]();
+
+            stop();
+            setTimeout(function () {
+                for (var i = 0; i < types.length; i++) {
+                    scenarios[types[i]].fire();
+                    var isEventOnly = i < eventOnly.length;
+                    strictEqual(isEventOnly ? 1 : 0, scenarios[types[i]].numFired, types[i] + (isEventOnly ? ', does not block a later event' : ', still blocks a later event'));
+                }
+
+                history.fire();
+                strictEqual(2, history.numFired, 'HistoryChange, still blocks a later event before the next history change');
+                historyAndClick.fire();
+                strictEqual(1, historyAndClick.numFired, 'both the history change block and the click block have ended');
+
+                mixed.fire();
+                strictEqual(0, mixed.numFired, 'a click block does not end a block that lasts until the page is reloaded');
+                mixedReverse.fire();
+                strictEqual(0, mixedReverse.numFired, 'the end of a click block does not end a later block that lasts until the page is reloaded');
+                strictEqual(0, delayed.numFired, 'a delayed fire is blocked by the event that triggered it');
+                strictEqual(0, blockedDuringDelay.numFired, 'a delayed fire is cancelled by a block during the delay');
+
+                delayed.fire();
+                setTimeout(function () {
+                    strictEqual(1, delayed.numFired, 'a delayed tag fires again for a later event');
+                    start();
+                }, 300);
+            }, 300);
+        });
+
         test("Matomo TagManager storage", function() {
             expect(16);
 
@@ -1471,7 +1592,7 @@
         });
 
         test("Matomo TagManager Container", function() {
-            expect(36);
+            expect(39);
             var TagManager = window.MatomoTagManager;
             var dataLayer = TagManager.dataLayer;
             dataLayer.reset();
@@ -1575,6 +1696,40 @@
             strictEqual(81, container.triggers[1].id, 'second sorted trigger (block trigger first then by lowest id)')
             strictEqual(51, container.triggers[2].id, 'third sorted trigger (now a fire triggers sorted by lowest id)')
             strictEqual(61, container.triggers[3].id, 'fourth sorted trigger')
+
+            // a trigger that fires a tag and blocks another tag should run after the trigger that blocks the first tag
+
+            function buildEventContainer(type) {
+                var result = {numFired: 0};
+                var listeners = [];
+                var conditions = [{actual: '', comparison: 'equals', expected: 'excluded'}];
+                var EventTrigger = function () { this.setUp = function (triggerEvent) { listeners.push(triggerEvent); }; };
+                var CountTag = function () { this.fire = function () { result.numFired++; }; };
+
+                buildContainer({
+                    id: 'jRL41Bx',
+                    triggers: [{Trigger: EventTrigger, id: 5, type: type}, {Trigger: EventTrigger, id: 8, type: type, conditions: conditions}],
+                    tags: [{Tag: CountTag, fireTriggerIds: [5], blockTriggerIds: [8]}, {Tag: TagTemplate, fireTriggerIds: [], blockTriggerIds: [5]}]
+                }, {}).run();
+
+                result.dispatch = function (value) {
+                    conditions[0].actual = value;
+                    for (var i = 0; i < listeners.length; i++) {
+                        listeners[i]({event: 'foo'});
+                    }
+                };
+                return result;
+            }
+
+            var clicks = buildEventContainer('AllElementsClick');
+            clicks.dispatch('excluded');
+            strictEqual(0, clicks.numFired, 'an excluded click does not fire the tag');
+
+            var history = buildEventContainer('HistoryChange');
+            history.dispatch('excluded');
+            strictEqual(0, history.numFired, 'an excluded history change does not fire the tag');
+            history.dispatch('allowed');
+            strictEqual(1, history.numFired, 'the history change that ends the block fires the tag');
         });
 
         test("Matomo TagManager _mtm", function() {
