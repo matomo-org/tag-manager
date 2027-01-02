@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "npr. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET oznaka",
+        "BlockTriggerDurationHelp": "Ova se oznaka neće izvršiti kada se aktivira bilo koji od ovih okidača. Okidači klika i slanja obrasca blokiraju oznaku samo za taj jedan klik ili slanje obrasca i otkazuju odgođeno izvršavanje koje je još na čekanju. Okidač promjene povijesti preglednika blokira oznaku do sljedeće promjene povijesti. Svi ostali okidači, na primjer kada je pregledana određena stranica ili dosegnut određeni položaj pomicanja, blokiraju oznaku do ponovnog učitavanja stranice.",
         "BlockTriggerTitle": "Nemoj izvršiti ovu oznaku kada se aktivira bilo koji od ovih okidača.",
         "BrowserLanguageVariableDescription": "Dohvaća željeni korisnički jezik, obično jezik korisničkog sučelja preglednika. Na primjer \"en\" ili \"en-US\".",
         "BrowserLanguageVariableName": "Jezik preglednika",
