@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "eż. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag UET ta' Bing Ads",
+        "BlockTriggerDurationHelp": "Dan it-tag mhux se jiġi eżegwit meta xi wieħed minn dawn it-triggers ikun ġie attivat. It-triggers ta' klikk u ta' bgħit ta' formola jimblukkaw it-tag biss għal dik il-klikk jew dak il-bgħit, u jikkanċellaw eżekuzzjoni mdewma li tkun għadha pendenti. Trigger ta' bidla fl-istorja jimblokka t-tag sal-bidla li jmiss fl-istorja. It-triggers l-oħra kollha, pereżempju meta tkun intweriet ċerta paġna jew tkun intlaħqet ċerta pożizzjoni ta' skrolljar, jimblukkaw it-tag sakemm il-paġna terġa' titgħabba.",
         "BlockTriggerTitle": "Tesegwixxix dan it-tag meta xi wieħed minn dawn it-triggers ikun ġie attivat.",
         "BrowserLanguageVariableDescription": "Jikseb il-lingwa preferuta tal-utent, li normalment hija l-lingwa tal-interfaċċa tal-brawżer. Pereżempju \"en\" jew \"en-US\".",
         "BrowserLanguageVariableName": "Lingwa tal-Brawżer",
