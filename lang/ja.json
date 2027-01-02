@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "例：1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET タグ",
+        "BlockTriggerDurationHelp": "これらのトリガーのいずれかが発生した場合、このタグは実行されません。クリックトリガーとフォーム送信トリガーは、そのクリックまたは送信に対してのみタグをブロックし、保留中の遅延実行をキャンセルします。変更履歴トリガーは、次に履歴が変更されるまでタグをブロックします。特定のページが表示された場合や特定のスクロール位置に達した場合など、その他すべてのトリガーは、ページが再読み込みされるまでタグをブロックします。",
         "BlockTriggerTitle": "これらのトリガー時には、このタグを実行しないでください。",
         "BrowserLanguageVariableDescription": "通常はブラウザの UI の言語であるユーザーの言語を優先して取得します。 たとえば、「en」または「en-US」です。",
         "BrowserLanguageVariableName": "ブラウザ言語",
