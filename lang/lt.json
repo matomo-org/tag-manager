@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "pvz., 1234567890",
         "BingUETTagIdTitle": "ID:",
         "BingUETTagName": "Bing Ads UET žymelė",
+        "BlockTriggerDurationHelp": "Ši žymelė nebus vykdoma, kai bus suaktyvintas bent vienas iš šių aktyviklių. Spustelėjimo ir formos pateikimo aktyvikliai blokuoja žymelę tik to vieno spustelėjimo ar formos pateikimo atveju ir atšaukia dar laukiantį atidėtą vykdymą. Istorijos pakeitimo aktyviklis blokuoja žymelę iki kito istorijos pakeitimo. Visi kiti aktyvikliai, pavyzdžiui, kai peržiūrėtas tam tikras puslapis arba pasiekta tam tikra slinkties vieta, blokuoja žymelę, kol puslapis įkeliamas iš naujo.",
         "BlockTriggerTitle": "Nevykdyti šios žymelės, kai suaktyvinamas bent vienas iš šių aktyviklių.",
         "BrowserLanguageVariableDescription": "Gauna pageidaujamą naudotojo kalbą, kuri paprastai yra naršyklės sąsajos kalba. Pavyzdžiui, \"en\" arba \"en-US\".",
         "BrowserLanguageVariableName": "Naršyklės kalba",
