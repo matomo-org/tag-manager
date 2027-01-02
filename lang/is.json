@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "t.d. 1234567890",
         "BingUETTagIdTitle": "Auðkenni",
         "BingUETTagName": "Bing Ads UET merki",
+        "BlockTriggerDurationHelp": "Þetta merki verður ekki keyrt þegar einhver af þessum kveikjum hefur virkjast. Kveikjur fyrir smelli og innsendingu eyðublaða loka aðeins á merkið fyrir þann eina smell eða þá einu innsendingu og hætta við seinkaða keyrslu sem er enn í bið. Kveikja fyrir breytingu á ferli lokar á merkið fram að næstu breytingu á ferli. Allar aðrar kveikjur, til dæmis þegar tiltekin síða var skoðuð eða tiltekinni skrunstöðu var náð, loka á merkið þar til síðan er endurhlaðin.",
         "BlockTriggerTitle": "Ekki keyra þetta merki þegar einhver af þessum kveikjum hefur virkjast.",
         "BrowserLanguageVariableDescription": "Sækir kjörtungumál notandans sem er yfirleitt tungumál viðmóts vafrans. Til dæmis \"en\" eða \"en-US\".",
         "BrowserLanguageVariableName": "Tungumál vafra",
