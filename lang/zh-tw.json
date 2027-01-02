@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "例如 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET 標籤",
+        "BlockTriggerDurationHelp": "當下列任一觸發器被觸發時，這個標籤不會執行。點擊與表單送出觸發器只會針對該次點擊或送出封鎖標籤，並取消仍在等待的延遲執行。歷程變更觸發器會封鎖標籤，直到下一次歷程變更為止。所有其他觸發器（例如瀏覽了特定頁面或到達特定捲動位置時）會封鎖標籤，直到頁面重新載入為止。",
         "BlockTriggerTitle": "當下列任一觸發器被觸發時，不要執行這個標籤。",
         "BrowserLanguageVariableDescription": "取得使用者偏好的語言，通常就是瀏覽器介面的語言，例如「en」或「en-US」。",
         "BrowserLanguageVariableName": "瀏覽器語言",
