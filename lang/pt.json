@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "p. ex. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag UET de anúncios Bing",
+        "BlockTriggerDurationHelp": "Esta tag não será executada quando qualquer um destes acionadores tiver sido ativado. Os acionadores de clique e de submissão de formulário bloqueiam a tag apenas para esse clique ou submissão e cancelam uma execução atrasada que ainda esteja pendente. Um acionador de alteração do histórico bloqueia a tag até à próxima alteração do histórico. Todos os outros acionadores, por exemplo quando uma determinada página foi visualizada ou uma determinada posição de deslocamento foi alcançada, bloqueiam a tag até a página ser recarregada.",
         "BlockTriggerTitle": "Não executar esta tag quando qualquer um destes acionadores foi despoletado.",
         "BrowserLanguageVariableDescription": "Obtém o idioma preferencial a partir do utilizador, que geralmente é o idioma do interface de utilizador no navegador. Por exemplo, \"en\" ou \"en-US\".",
         "BrowserLanguageVariableName": "Idioma do navegador",
