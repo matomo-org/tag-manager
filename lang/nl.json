@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "bvb. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET Tag",
+        "BlockTriggerDurationHelp": "Deze tag wordt niet uitgevoerd wanneer een van deze triggers is geactiveerd. Triggers voor klikken en het verzenden van formulieren blokkeren de tag alleen voor die ene klik of verzending en annuleren een uitgestelde uitvoering die nog in behandeling is. Een trigger voor een wijziging in de geschiedenis blokkeert de tag tot de volgende wijziging in de geschiedenis. Alle andere triggers, bijvoorbeeld wanneer een bepaalde pagina is bekeken of een bepaalde scrollpositie is bereikt, blokkeren de tag totdat de pagina opnieuw wordt geladen.",
         "BlockTriggerTitle": "Voer deze tag niet uit wanneer een van deze triggers is geactiveerd.",
         "BrowserLanguageVariableDescription": "Haalt de voorkeur taal van de gebruiker op, meestal de taal van de browser-UI. Bijvoorbeeld \"en\" of \"en-US\".",
         "BrowserLanguageVariableName": "Browser taal",
