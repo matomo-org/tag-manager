@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "f.eks. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "UET-tagg for Bing-reklamer",
+        "BlockTriggerDurationHelp": "Denne taggen kjøres ikke når noen av disse utløserne har blitt utløst. Utløsere for klikk og skjemainnsending blokkerer taggen bare for det ene klikket eller den ene innsendingen, og avbryter en utsatt kjøring som fortsatt venter. En utløser for historikkendring blokkerer taggen til neste historikkendring. Alle andre utløsere, for eksempel når en bestemt side ble vist eller en bestemt rulleposisjon ble nådd, blokkerer taggen til siden lastes inn på nytt.",
         "BlockTriggerTitle": "Ikke kjør denne etiketten når noen av disse bryterne har blitt utløst.",
         "BrowserLanguageVariableDescription": "Henter foretrukket språk for brukeren som vanligvis er språket tilhørende nettlesergrensesnittet. For eksempel «en» eller «en-US».",
         "BrowserLanguageVariableName": "Nettleserspråk",
