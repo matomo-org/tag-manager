@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "nt 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET silt",
+        "BlockTriggerDurationHelp": "Seda silti ei käivitata, kui mõni neist käivitajatest on käivitunud. Klõpsu ja vormi esitamise käivitajad blokeerivad sildi ainult selle ühe klõpsu või vormi esitamise puhul ning tühistavad veel ootel oleva viivitatud käivitamise. Ajaloo muutuse käivitaja blokeerib sildi kuni järgmise ajaloo muutuseni. Kõik teised käivitajad, näiteks kui vaadati teatud lehte või jõuti teatud kerimisasendini, blokeerivad sildi kuni lehe uuesti laadimiseni.",
         "BlockTriggerTitle": "Ära käivita seda silti, kui mõni neist käivitajatest on käivitunud.",
         "BrowserLanguageVariableDescription": "Tagastab kasutaja eelistatud keele, milleks on tavaliselt brauseri kasutajaliidese keel. Näiteks \"en\" või \"en-US\".",
         "BrowserLanguageVariableName": "Brauseri keel",
