@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "esim. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET-tägi",
+        "BlockTriggerDurationHelp": "Tätä tagia ei suoriteta, kun mikä tahansa näistä liipaisimista on lauennut. Napsautuksen ja lomakkeen lähetyksen liipaisimet estävät tagin vain kyseisen napsautuksen tai lähetyksen osalta ja peruuttavat viivästetyn suorituksen, joka on vielä odottamassa. Historian muutoksen liipaisin estää tagin seuraavaan historian muutokseen asti. Kaikki muut liipaisimet, esimerkiksi kun tiettyä sivua on katseltu tai tietty vierityskohta on saavutettu, estävät tagin, kunnes sivu ladataan uudelleen.",
         "BlockTriggerTitle": "Älä suoritä tätä tagiä, kun mikä tahansa näistä ehdoista täyttyy.",
         "BrowserLanguageVariableDescription": "Palauttaa käyttäjän suosiman kielen, joka on yleensä selaimen käyttöliittymän kieli. Kieli voi olla esimerkiksi \"en\" tai \"en-US\".",
         "BrowserLanguageVariableName": "Selaimen kieli",
