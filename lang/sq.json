@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "p.sh., 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Etiketë Bing Ads UET",
+        "BlockTriggerDurationHelp": "Kjo etiketë s’do të futet në lojë, kur të jetë vënë në punë cilido prej këtyre shkaktuesve. Shkaktuesit për klikim dhe parashtrim formulari e bllokojnë etiketën vetëm për atë klikim ose parashtrim dhe anulojnë një ekzekutim të vonuar që është ende në pritje. Një shkaktues ndryshimi historiku e bllokon etiketën deri te ndryshimi pasues i historikut. Krejt shkaktuesit e tjerë, për shembull, kur është parë një faqe e caktuar, ose kur është mbërritur një pozicion i caktuar rrëshqitjeje, e bllokojnë etiketën deri sa faqja të ringarkohet.",
         "BlockTriggerTitle": "Mos e fut në lojë këtë etiketë, kur vihet në punë cilido prej këtyre shkaktuesve.",
         "BrowserLanguageVariableDescription": "Jep gjuhën e parapëlqyer të përdoruesit, që zakonisht është gjuha e ndërfaqes së shfletuesit. Për shembull “sq” ose “fr”.",
         "BrowserLanguageVariableName": "Gjuhë Shfletuesi",

@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "adib. 1234567890",
         "BingUETTagIdTitle": "IDa",
         "BingUETTagName": "Bing Ads UET etiketa",
+        "BlockTriggerDurationHelp": "Etiketa hau ez da exekutatuko abiarazle hauetako edozein abiarazi denean. Klik eta formulario-bidalketa abiarazleek klik edo bidalketa horretarako soilik blokeatzen dute etiketa, eta oraindik zain dagoen exekuzio atzeratua bertan behera uzten dute. Historia aldatzeko abiarazle batek hurrengo historia-aldaketara arte blokeatzen du etiketa. Gainerako abiarazle guztiek, adibidez orri jakin bat ikusi denean edo korritze-posizio jakin batera iritsi denean, orria berriro kargatu arte blokeatzen dute etiketa.",
         "BlockTriggerTitle": "Ez exekutatu etiketa hau abiarazle hauetako edozein abiaraztean.",
         "BrowserLanguageVariableDescription": "Erabiltzaileak hobetsitako hizkuntza eskuratzen du. Orokorrean nabigatzailearen erabiltzaile interfazearen hizkuntza izaten da. Adibidez, \"en\" edo \"en-US\".",
         "BrowserLanguageVariableName": "Nabigatzailearen hizkuntza",

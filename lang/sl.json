@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "npr. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Oznaka Bing Ads UET",
+        "BlockTriggerDurationHelp": "Ta oznaka se ne izvede, če se je sprožil kateri koli od teh sprožilcev. Sprožilci klika in oddaje obrazca blokirajo oznako samo za ta posamezni klik ali oddajo in prekličejo zakasnjeno izvedbo, ki še čaka. Sprožilec spremembe zgodovine blokira oznako do naslednje spremembe zgodovine. Vsi drugi sprožilci, na primer ob ogledu določene strani ali ko je dosežen določen položaj drsenja, blokirajo oznako do ponovnega nalaganja strani.",
         "BlockTriggerTitle": "Ne izvedi te oznake, če se sproži kateri koli od teh sprožilcev.",
         "BrowserLanguageVariableDescription": "Pridobi želeni jezik uporabnika, ki je običajno jezik uporabniškega vmesnika brskalnika. Na primer \"en\" ali \"en-US\".",
         "BrowserLanguageVariableName": "Jezik brskalnika",

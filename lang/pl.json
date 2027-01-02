@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "np. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Tag reklam Bing UET",
+        "BlockTriggerDurationHelp": "Ten tag nie zostanie wykonany po wyzwoleniu dowolnego z tych wyzwalaczy. Wyzwalacze kliknięcia i wysłania formularza blokują tag tylko dla tego jednego kliknięcia lub wysłania oraz anulują opóźnione wykonanie, które jeszcze oczekuje. Wyzwalacz zmiany historii blokuje tag do następnej zmiany historii. Wszystkie pozostałe wyzwalacze, na przykład po wyświetleniu określonej strony lub osiągnięciu określonej pozycji przewijania, blokują tag do ponownego załadowania strony.",
         "BlockTriggerTitle": "Nie wykonuj tego tagu po wyzwoleniu dowolnego z tych wyzwalaczy.",
         "BrowserLanguageVariableDescription": "Pobiera preferowany język użytkownika, którym najczęściej jest język interfejsu przeglądarki na przykład: \"en\" lub \"en-US\".",
         "BrowserLanguageVariableName": "Język przeglądarki",

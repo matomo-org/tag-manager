@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "p. ej., 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Etiqueta UET Bing Ads",
+        "BlockTriggerDurationHelp": "Esta etiqueta no se ejecutará cuando se haya activado alguno de estos activadores. Los activadores de clic y de envío de formulario solo bloquean la etiqueta para ese clic o envío concreto y cancelan una ejecución retrasada que siga pendiente. Un activador de cambio en el historial bloquea la etiqueta hasta el siguiente cambio en el historial. Todos los demás activadores, por ejemplo cuando se vio una página determinada o se alcanzó una posición de desplazamiento concreta, bloquean la etiqueta hasta que se vuelve a cargar la página.",
         "BlockTriggerTitle": "No ejecute esta etiqueta cuando se haya activado alguno de estos activadores.",
         "BrowserLanguageVariableDescription": "Obtiene el idioma preferido del usuario, que suele ser el idioma de la interfaz de usuario del navegador. Por ejemplo, \"en\" o \"en-US\".",
         "BrowserLanguageVariableName": "Idioma de navegador",

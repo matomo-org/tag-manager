@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "piemēram, 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET tags",
+        "BlockTriggerDurationHelp": "Šis tags netiks izpildīts, ja būs aktivizēts kāds no šiem izsaucējiem. Klikšķa un veidlapas iesniegšanas izsaucēji bloķē tagu tikai attiecībā uz šo vienu klikšķi vai iesniegšanu un atceļ aizkavētu izpildi, kas vēl gaida. Vēstures izmaiņas izsaucējs bloķē tagu līdz nākamajai vēstures izmaiņai. Visi pārējie izsaucēji, piemēram, kad ir skatīta noteikta lapa vai sasniegta noteikta ritināšanas pozīcija, bloķē tagu, līdz lapa tiek pārlādēta.",
         "BlockTriggerTitle": "Neizpildīt šo tagu, ja aktivizēts kāds no šiem izsaucējiem.",
         "BrowserLanguageVariableDescription": "Iegūst lietotāja vēlamo valodu, kas parasti ir pārlūka saskarnes valoda. Piemēram, \"en\" vai \"en-US\".",
         "BrowserLanguageVariableName": "Pārlūka valoda",

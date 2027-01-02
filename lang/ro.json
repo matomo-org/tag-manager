@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "de ex. 1234567890",
         "BingUETTagIdTitle": "ID",
         "BingUETTagName": "Bing Ads UET Tag",
+        "BlockTriggerDurationHelp": "Această etichetă nu va fi executată atunci când oricare dintre aceste declanșatoare a fost declanșat. Declanșatoarele de clic și de trimitere a formularului blochează eticheta doar pentru acel clic sau acea trimitere și anulează o execuție întârziată aflată încă în așteptare. Un declanșator de schimbare a istoricului blochează eticheta până la următoarea schimbare a istoricului. Toate celelalte declanșatoare, de exemplu când a fost vizualizată o anumită pagină sau a fost atinsă o anumită poziție de derulare, blochează eticheta până la reîncărcarea paginii.",
         "BlockTriggerTitle": "Nu se execută această etichetă atunci când oricare dintre aceste declanșatoare a fost declanșat.",
         "BrowserLanguageVariableDescription": "Obține limba preferată a utilizatorului, care este de obicei limba interfeței browserului. De exemplu \"en\" sau \"en-US\".",
         "BrowserLanguageVariableName": "Limba browserului",
