@@ -47,6 +47,7 @@
         "BingUETTagIdPlaceholder": "örneğin 1234567890",
         "BingUETTagIdTitle": "Kimlik",
         "BingUETTagName": "Bing Ads UET etiketi",
+        "BlockTriggerDurationHelp": "Bu tetikleyicilerden herhangi biri tetiklendiğinde bu etiket yürütülmez. Tıklama ve form gönderme tetikleyicileri etiketi yalnızca o tıklama ya da form gönderimi için engeller ve bekleyen gecikmeli bir yürütmeyi iptal eder. Geçmiş değişikliği tetikleyicisi, etiketi bir sonraki geçmiş değişikliğine kadar engeller. Diğer tüm tetikleyiciler, örneğin belirli bir sayfa görüntülendiğinde ya da belirli bir kaydırma konumuna ulaşıldığında, sayfa yeniden yüklenene kadar etiketi engeller.",
         "BlockTriggerTitle": "Bu tetikleyicilerden herhangi biri tetiklendiğinde bu etiket yürütülmesin.",
         "BrowserLanguageVariableDescription": "Genellikle tarayıcı arayüzünün dili olarak alınan yeğlenen kullanıcı dilini belirler. Örnek: \"en\" ya da \"en-US\".",
         "BrowserLanguageVariableName": "Tarayıcı dili",
